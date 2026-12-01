@@ -75,6 +75,34 @@ public class RadioScanner : MonoBehaviour
         StartScanning();
     }
 
+    public void RegisterAllowedBleName(string beaconName)
+    {
+        string trimmed = (beaconName ?? "").Trim();
+        if (trimmed.Length == 0 || MatchesPrefix(trimmed))
+            return;
+
+        bleNamePrefix = string.IsNullOrWhiteSpace(bleNamePrefix)
+            ? trimmed
+            : bleNamePrefix.TrimEnd(',', ' ') + "," + trimmed;
+
+        if (IsRunning)
+            RestartScanning();
+    }
+
+    private bool MatchesPrefix(string name)
+    {
+        if (string.IsNullOrEmpty(bleNamePrefix)) return true;
+        if (string.IsNullOrEmpty(name)) return false;
+        string[] prefixes = bleNamePrefix.Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (string p in prefixes)
+        {
+            string trimmed = p.Trim();
+            if (trimmed.Length > 0 && name.StartsWith(trimmed, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     public void StopScanning()
     {
         if (plugin != null) { try { plugin.Call("stop"); } catch (Exception) { } plugin.Dispose(); plugin = null; }
@@ -338,20 +366,6 @@ while ($w.Status -eq 'Started') {
                 });
             }
         }
-    }
-
-    private bool MatchesPrefix(string name)
-    {
-        if (string.IsNullOrEmpty(bleNamePrefix)) return true;
-        if (string.IsNullOrEmpty(name)) return false;
-        string[] prefixes = bleNamePrefix.Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries);
-        foreach (string p in prefixes)
-        {
-            string trimmed = p.Trim();
-            if (trimmed.Length > 0 && name.StartsWith(trimmed, StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
-        return false;
     }
 
     private void StopWindowsBle()

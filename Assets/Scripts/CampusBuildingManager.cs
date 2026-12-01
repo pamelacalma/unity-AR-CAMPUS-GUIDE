@@ -38,6 +38,10 @@ public class CampusBuildingManager : MonoBehaviour
     [SerializeField] private Color activeSignColor = new Color(0.04f, 0.62f, 0.76f, 0.96f);
     [SerializeField] private Color pwdActiveSignColor = new Color(0.12f, 0.72f, 0.38f, 0.96f);
 
+    [Header("AR Camera Visibility")]
+    [SerializeField] private bool hideBuildingMeshesOnDevice = true;
+    [SerializeField] private bool keepWallDepthOcclusionOnDevice = true;
+
     public CampusBuildingCode ActiveBuildingFilter { get; private set; } = CampusBuildingCode.All;
     public int ActiveFloorNumber { get; private set; } = 1;
     public IReadOnlyList<FloorModelEntry> FloorModels => floorModels;
@@ -62,11 +66,59 @@ public class CampusBuildingManager : MonoBehaviour
         Instance = this;
         AutoDiscoverReferences();
         AutoDiscoverFloorModels();
+        ApplyArDeviceMeshVisibility();
     }
 
     private void Start()
     {
         RebuildSignboards();
+        ApplyArDeviceMeshVisibility();
+    }
+
+    private void ApplyArDeviceMeshVisibility()
+    {
+        if (Application.isEditor || !hideBuildingMeshesOnDevice) return;
+
+        for (int i = 0; i < floorModels.Count; i++)
+        {
+            FloorModelEntry entry = floorModels[i];
+            if (entry == null || entry.modelRoot == null) continue;
+            foreach (MeshRenderer mr in entry.modelRoot.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (mr == null || !mr.enabled) continue;
+                if (keepWallDepthOcclusionOnDevice &&
+                    mr.sharedMaterial != null &&
+                    mr.sharedMaterial.shader != null &&
+                    mr.sharedMaterial.shader.name.IndexOf("ARWallOcclusion", StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
+                mr.enabled = false;
+            }
+        }
+
+        if (destinationManager != null && destinationManager.targets != null)
+        {
+            for (int i = 0; i < destinationManager.targets.Count; i++)
+            {
+                Transform t = destinationManager.targets[i];
+                if (t == null) continue;
+                MeshRenderer mr = t.GetComponent<MeshRenderer>();
+                if (mr != null && mr.enabled)
+                    mr.enabled = false;
+            }
+        }
+
+        foreach (MeshRenderer mr in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
+        {
+            if (mr == null || !mr.enabled || string.IsNullOrEmpty(mr.gameObject.scene.name)) continue;
+            string n = mr.gameObject.name.Trim();
+            if (n.StartsWith("Entrance", StringComparison.OrdinalIgnoreCase) ||
+                n.StartsWith("BEACON_", StringComparison.OrdinalIgnoreCase) ||
+                n.StartsWith("ESP32_", StringComparison.OrdinalIgnoreCase) ||
+                n.StartsWith("BLE_Spot_", StringComparison.OrdinalIgnoreCase))
+            {
+                mr.enabled = false;
+            }
+        }
     }
 
     private void OnDestroy()

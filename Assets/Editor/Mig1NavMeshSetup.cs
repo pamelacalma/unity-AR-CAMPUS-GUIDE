@@ -310,6 +310,22 @@ public static class Mig1NavMeshSetup
             }
         }
 
+        // Also map inactive Miguel 1F BLE spots (BLE_Spot_M1F_01..05 -> BEACON_01..05 or custom assignedBeaconName) unless active BEACON_0X overrides them.
+        foreach (GameObject go in UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include))
+        {
+            if (go == null || string.IsNullOrEmpty(go.scene.name)) continue;
+            string n = go.name.Trim();
+            if (n.StartsWith("BLE_Spot_M1F_0", StringComparison.OrdinalIgnoreCase) && n.Length == 15 && char.IsDigit(n[14]))
+            {
+                BleSpotGizmo gizmo = go.GetComponent<BleSpotGizmo>();
+                string beaconKey = (gizmo != null && !string.IsNullOrWhiteSpace(gizmo.assignedBeaconName))
+                    ? gizmo.assignedBeaconName.Trim()
+                    : ("BEACON_0" + n[14]);
+                if (!bleAnchorByName.ContainsKey(beaconKey))
+                    bleAnchorByName[beaconKey] = go.transform;
+            }
+        }
+
         // Exclude legacy "Destination_Cabinet" if newer destinations exist.
         if (destinations.Count > 1)
         {

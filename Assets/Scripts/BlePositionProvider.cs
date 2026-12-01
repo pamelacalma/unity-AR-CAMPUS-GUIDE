@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR.ARFoundation;
 
 /// <summary>
 /// Real-beacon position source. Each ESP32 is a known re-anchor point at a CAD position.
@@ -43,21 +44,27 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
 
     [Header("Snap rules (tune from the range test)")]
     [Tooltip("Smoothed RSSI (dBm) the beacon must REACH while you pass it. About the RSSI measured at the farthest pass-by distance you still want to snap, minus ~3 dB.")]
-    [SerializeField] private float snapRssiThreshold = -65f;
+    [SerializeField] private float snapRssiThreshold = -72f;
     [Tooltip("Snap immediately at or above this RSSI (you are right at the beacon). About the RSSI measured at 1 m, line of sight.")]
-    [SerializeField] private float closeEnoughRssi = -50f;
+    [SerializeField] private float closeEnoughRssi = -55f;
     [Tooltip("Start watching for the peak this many dB below the snap threshold.")]
     [SerializeField] private float trackStartMarginDb = 5f;
     [Tooltip("Snap when RSSI has fallen this many dB below the peak (you have passed the beacon).")]
     [SerializeField] private float peakDropDb = 3f;
     [Tooltip("If you stay near the beacon this long without RSSI dropping, snap anyway.")]
-    [SerializeField] private float maxTrackSeconds = 6f;
+    [SerializeField] private float maxTrackSeconds = 3.5f;
     [Tooltip("A different beacon must be this many dB stronger to replace the current candidate.")]
     [SerializeField] private float switchMarginDb = 6f;
     [Tooltip("After a snap, the beacon re-arms once RSSI falls this far below the snap threshold.")]
     [SerializeField] private float rearmDropDb = 8f;
     [Tooltip("...or after this many seconds, whichever comes first.")]
     [SerializeField] private float resnapCooldownSeconds = 30f;
+
+    [Header("St. Miguel 1F & Initial Lock")]
+    [SerializeField] private bool autoBindMiguel1FSpots = true;
+    [SerializeField] private float initialLockRssiThreshold = -78f;
+    [SerializeField] private float initialLockSeconds = 1.2f;
+    [SerializeField] private bool useCompassOnFirstBleFix = true;
 
     [Header("Smoothing")]
     [SerializeField] private float windowSeconds = 1.2f;
@@ -88,13 +95,19 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
         public float lastSnapTime = -999f;
     }
 
+    private const string SpotOverridePrefPrefix = "ARCampusGuide.SpotOverride.";
+    private const string CompassBearingPrefKey = "ARCampusGuide.UnityZCompassBearingDeg";
+
     private readonly Dictionary<string, int> nameToIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> addrToIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> wifiBssidToIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> wifiSsidToIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     private readonly List<HistoryPoint> history = new List<HistoryPoint>();
+    private readonly List<Transform> miguel1FSpots = new List<Transform>();
     private BeaconState[] states = new BeaconState[0];
     private int candidate = -1;
+    private int lastSnappedIndex = -1;
+    private float lastSnapWallTime = -999f;
     private float nextEval, nextHistory;
     private bool hasSnapped;
     private string lastFixText = "no snap yet";
@@ -103,7 +116,145 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
     private int strongestWifiRssi = -999;
     private float strongestWifiTime = -999f;
 
-    private void Awake() { Rebuild(); }
+    public IReadOnlyList<BeaconEntry> Beacons => beacons;
+    public IReadOnlyList<Transform> Miguel1FSpots => miguel1FSpots;
+    public int CurrentCandidateIndex => candidate;
+    public int LastSnappedIndex => lastSnappedIndex;
+    public float LastSnapTime => lastSnapWallTime;
+    public bool HasSnapped => hasSnapped;
+    public float InitialLockDurationSeconds => initialLockSeconds;
+    public bool IsTrackingCandidate => candidate >= 0 && candidate < states.Length && states[candidate].tracking;
+
+    public bool TryGetSmoothedRssi(int index, out float rssi)
+    {
+        if (states != null && index >= 0 && index < states.Length && !float.IsNaN(states[index].smoothed))
+        {
+            rssi = states[index].smoothed;
+            return true;
+        }
+        rssi = float.NaN;
+        return false;
+    }
+
+    public bool HasRecentConfiguredBeaconSignal(float maxAgeSeconds = 3.5f)
+    {
+        if (states == null || beacons == null) return false;
+        float now = Time.time;
+        int count = Mathf.Min(states.Length, beacons.Count);
+        for (int i = 0; i < count; i++)
+        {
+            if (beacons[i].isWifiAp || beacons[i].anchor == null) continue;
+            foreach (Sample s in states[i].samples)
+            {
+                if (now - s.time <= maxAgeSeconds && s.rssi >= initialLockRssiThreshold)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private void Awake()
+    {
+        if (useCompassOnFirstBleFix)
+            CompassHeading.EnsureStarted();
+
+        // Clamp legacy overly-strict scene serialized thresholds so ceiling/hallway beacons snap reliably.
+        if (snapRssiThreshold > -70f || closeEnoughRssi > -53f || maxTrackSeconds > 4.5f)
+        {
+            if (snapRssiThreshold > -70f) snapRssiThreshold = -72f;
+            if (closeEnoughRssi > -53f) closeEnoughRssi = -55f;
+            if (maxTrackSeconds > 4.5f) maxTrackSeconds = 3.5f;
+            Debug.Log($"[BlePositionProvider] Adjusted legacy snap thresholds to snap={snapRssiThreshold:0} dBm, close={closeEnoughRssi:0} dBm, maxTrack={maxTrackSeconds:0.0}s.");
+        }
+
+        EnsureMiguel1FSpotBindings();
+        Rebuild();
+    }
+
+    private void EnsureMiguel1FSpotBindings()
+    {
+        miguel1FSpots.Clear();
+        foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include))
+        {
+            if (t == null || string.IsNullOrEmpty(t.gameObject.scene.name)) continue;
+            if (t.name.StartsWith("BLE_Spot_M1F_", StringComparison.OrdinalIgnoreCase))
+                miguel1FSpots.Add(t);
+        }
+        miguel1FSpots.Sort((a, b) => string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase));
+
+        if (!autoBindMiguel1FSpots || miguel1FSpots.Count == 0)
+            return;
+
+        int spotCount = Mathf.Min(5, miguel1FSpots.Count);
+        var autoSlotNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < spotCount; i++)
+            autoSlotNames.Add($"BEACON_{i + 1:00}");
+
+        var savedMacByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var inspectorEntryBySpot = new Dictionary<Transform, BeaconEntry>();
+        var extraBleEntries = new List<BeaconEntry>();
+        var wifiEntries = new List<BeaconEntry>();
+        foreach (BeaconEntry b in beacons)
+        {
+            if (b.isWifiAp)
+            {
+                wifiEntries.Add(b);
+                continue;
+            }
+            string key = (b.advertisedName ?? "").Trim();
+            if (!string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(b.macAddress))
+                savedMacByName[key] = b.macAddress.Trim();
+            if (b.anchor != null && !string.IsNullOrEmpty(key) && !inspectorEntryBySpot.ContainsKey(b.anchor))
+                inspectorEntryBySpot[b.anchor] = b;
+            if (!string.IsNullOrEmpty(key) && !autoSlotNames.Contains(key))
+                extraBleEntries.Add(b);
+        }
+
+        beacons.Clear();
+        var consumedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < spotCount; i++)
+        {
+            Transform spot = miguel1FSpots[i];
+            BleSpotGizmo gizmo = spot != null ? spot.GetComponent<BleSpotGizmo>() : null;
+
+            string bName;
+            if (gizmo != null && !string.IsNullOrWhiteSpace(gizmo.assignedBeaconName))
+                bName = gizmo.assignedBeaconName.Trim();
+            else if (spot != null && inspectorEntryBySpot.TryGetValue(spot, out BeaconEntry inspEntry))
+                bName = inspEntry.advertisedName.Trim();
+            else
+                bName = $"BEACON_{i + 1:00}";
+
+            consumedNames.Add(bName);
+
+            int slot = PlayerPrefs.GetInt(SpotOverridePrefPrefix + bName, i);
+            Transform anchor = (slot >= 0 && slot < miguel1FSpots.Count) ? miguel1FSpots[slot] : null;
+
+            string mac = "";
+            if (gizmo != null && !string.IsNullOrWhiteSpace(gizmo.assignedMacAddress))
+                mac = gizmo.assignedMacAddress.Trim();
+            else if (spot != null && inspectorEntryBySpot.TryGetValue(spot, out BeaconEntry inspMacEntry) && !string.IsNullOrWhiteSpace(inspMacEntry.macAddress))
+                mac = inspMacEntry.macAddress.Trim();
+            else if (savedMacByName.TryGetValue(bName, out string existingMac))
+                mac = existingMac;
+
+            beacons.Add(new BeaconEntry
+            {
+                advertisedName = bName,
+                isWifiAp = false,
+                anchor = anchor,
+                macAddress = mac
+            });
+        }
+
+        foreach (BeaconEntry extra in extraBleEntries)
+        {
+            string key = (extra.advertisedName ?? "").Trim();
+            if (!string.IsNullOrEmpty(key) && !consumedNames.Contains(key))
+                beacons.Add(extra);
+        }
+        beacons.AddRange(wifiEntries);
+    }
 
     private void Rebuild()
     {
@@ -124,11 +275,29 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
             }
             else
             {
-                if (n.Length > 0) nameToIndex[n] = i;
+                if (n.Length > 0)
+                {
+                    nameToIndex[n] = i;
+                    if (scanner != null)
+                        scanner.RegisterAllowedBleName(n);
+                    if (n.StartsWith("BEACON_0", StringComparison.OrdinalIgnoreCase) && n.Length == 9 && char.IsDigit(n[8]))
+                    {
+                        char d = n[8];
+                        TryAddNameAlias("BEACON_" + d, i);
+                        TryAddNameAlias("ESP32_0" + d, i);
+                        TryAddNameAlias("ESP32_" + d, i);
+                    }
+                }
                 if (m.Length > 0) addrToIndex[m] = i;
             }
         }
         candidate = -1;
+    }
+
+    private void TryAddNameAlias(string alias, int index)
+    {
+        if (!nameToIndex.ContainsKey(alias))
+            nameToIndex[alias] = index;
     }
 
     private void OnEnable()
@@ -215,6 +384,14 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
         for (int i = 0; i < states.Length; i++)
         {
             BeaconState s = states[i];
+            if (i >= beacons.Count || beacons[i].anchor == null)
+            {
+                s.samples.Clear();
+                s.smoothed = float.NaN;
+                s.tracking = false;
+                continue;
+            }
+
             float win = beacons[i].isWifiAp ? wifiWindowSeconds : windowSeconds;
             int minS = beacons[i].isWifiAp ? wifiMinSamples : minSamples;
             while (s.samples.Count > 0 && now - s.samples.Peek().time > win) s.samples.Dequeue();
@@ -234,7 +411,11 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
 
         // Candidate selection with hysteresis: keep the current beacon unless another is clearly stronger.
         if (candidate >= states.Length) candidate = -1;
-        if (candidate >= 0 && float.IsNaN(states[candidate].smoothed)) { states[candidate].tracking = false; candidate = -1; }
+        if (candidate >= 0 && (beacons[candidate].anchor == null || float.IsNaN(states[candidate].smoothed)))
+        {
+            states[candidate].tracking = false;
+            candidate = -1;
+        }
         if (candidate < 0) candidate = best;
         else if (best >= 0 && best != candidate && states[best].smoothed >= states[candidate].smoothed + switchMarginDb)
         {
@@ -245,10 +426,30 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
 
         BeaconState c = states[candidate];
         float sm = c.smoothed;
-        if (sm < snapRssiThreshold - trackStartMarginDb) { c.tracking = false; return; }
+        float watchFloor = !hasSnapped
+            ? Mathf.Min(snapRssiThreshold - trackStartMarginDb, initialLockRssiThreshold)
+            : (snapRssiThreshold - trackStartMarginDb);
+        if (sm < watchFloor) { c.tracking = false; return; }
+
+        bool arReady = Application.platform != RuntimePlatform.Android ||
+                       ARSession.state == ARSessionState.SessionTracking;
+        if (!hasSnapped && (UIManager.IsMainMenuActive || !arReady))
+        {
+            c.tracking = false;
+            return;
+        }
 
         if (!c.tracking) { c.tracking = true; c.trackStart = now; c.peak = sm; c.peakTime = now; }
         else if (sm > c.peak) { c.peak = sm; c.peakTime = now; }
+
+        if (!hasSnapped && c.armed && sm >= initialLockRssiThreshold)
+        {
+            if (sm >= closeEnoughRssi || now - c.trackStart >= initialLockSeconds)
+            {
+                Fire(candidate, now, allowWalkCompensation: false);
+                return;
+            }
+        }
 
         if (!c.armed || c.peak < snapRssiThreshold) return;
 
@@ -258,7 +459,7 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
         if (atBeacon || passed || lingering) Fire(candidate, now);
     }
 
-    private void Fire(int index, float now)
+    private void Fire(int index, float now, bool allowWalkCompensation = true)
     {
         BeaconState c = states[index];
         c.armed = false;
@@ -275,7 +476,7 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
         float win = e.isWifiAp ? wifiWindowSeconds : windowSeconds;
         Vector3 pos = e.anchor.position;
         float walked = 0f;
-        if (userTransform != null && userTransform.parent != null &&
+        if (allowWalkCompensation && hasSnapped && userTransform != null && userTransform.parent != null &&
             TryGetLocalAt(c.peakTime - win * 0.5f, out Vector3 localAtPeak))
         {
             Vector3 delta = userTransform.parent.TransformDirection(userTransform.localPosition - localAtPeak);
@@ -287,16 +488,26 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
 
         bool first = !hasSnapped;
         hasSnapped = true;
+        lastSnappedIndex = index;
+        lastSnapWallTime = Time.time;
 
         Vector3 f = e.anchor.forward; f.y = 0f;
         float yaw = f.sqrMagnitude > 1e-4f ? Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg : e.anchor.eulerAngles.y;
+        bool useHeading = first && firstFixUsesAnchorHeading;
+
+        if (first && useCompassOnFirstBleFix && CompassHeading.TryGetAzimuthDeg(out float compassDeg))
+        {
+            float unityZDeg = PlayerPrefs.GetFloat(CompassBearingPrefKey, 340f);
+            yaw = Mathf.DeltaAngle(unityZDeg, compassDeg);
+            useHeading = true;
+        }
 
         string label = !string.IsNullOrEmpty(e.advertisedName) ? e.advertisedName : e.macAddress;
-        lastFixText = $"Snap: {label} peak {c.peak:0} dBm, walked {walked:0.0} m ({Time.time:0}s)";
+        lastFixText = $"Snap: {label} @ {e.anchor.name} ({c.peak:0} dBm, walked {walked:0.0}m)";
         FixReceived?.Invoke(new PositionFix
         {
             position = pos,
-            hasHeading = first && firstFixUsesAnchorHeading,
+            hasHeading = useHeading,
             headingDeg = yaw,
             accuracyMeters = fixAccuracyMeters,
             sourceId = (e.isWifiAp ? "wifi:" : "ble:") + label
@@ -368,11 +579,72 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
         }
         if (Time.time - strongestWifiTime < 15f)
             line += $"\nTop Wi-Fi: {strongestWifiSsid} [{strongestWifiBssid}] {strongestWifiRssi} dBm";
-        line += $"\nsnap {snapRssiThreshold:0} / close {closeEnoughRssi:0}\n{lastFixText}";
-        GUILayout.BeginArea(new Rect(8, 96, 300, 134), GUI.skin.box);
+        line += $"\nsnap {snapRssiThreshold:0} / lock {initialLockRssiThreshold:0}\n{lastFixText}";
+        float areaH = miguel1FSpots.Count > 0 ? 295f : 140f;
+        GUILayout.BeginArea(new Rect(8, 96, 330, areaH), GUI.skin.box);
         GUILayout.Label(line);
         if (scanner != null && GUILayout.Button("Restart Scanner"))
             scanner.RestartScanning();
+
+        if (miguel1FSpots.Count > 0)
+        {
+            GUILayout.Label("Miguel 1F Beacons (tap spot to remap):");
+            for (int i = 0; i < beacons.Count && i < 5; i++)
+            {
+                if (beacons[i].isWifiAp) continue;
+                string rssiTxt = TryGetSmoothedRssi(i, out float smRssi) ? $"{smRssi:0}dBm" : "--";
+                string spotTxt = beacons[i].anchor != null
+                    ? beacons[i].anchor.name.Replace("BLE_Spot_", "")
+                    : "Off";
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"{beacons[i].advertisedName} ({rssiTxt})", GUILayout.Width(150));
+                if (GUILayout.Button(spotTxt, GUILayout.Width(95)))
+                    CycleBeaconSpot(i);
+                if (beacons[i].anchor != null && GUILayout.Button("Snap", GUILayout.Width(55)))
+                    ForceSnapToSpot(i);
+                GUILayout.EndHorizontal();
+            }
+        }
         GUILayout.EndArea();
+    }
+
+    private void CycleBeaconSpot(int index)
+    {
+        if (index < 0 || index >= beacons.Count || miguel1FSpots.Count == 0) return;
+        BeaconEntry entry = beacons[index];
+        int current = miguel1FSpots.IndexOf(entry.anchor);
+        int next = current + 1;
+        if (next >= miguel1FSpots.Count) next = -1;
+        entry.anchor = next >= 0 ? miguel1FSpots[next] : null;
+        beacons[index] = entry;
+        PlayerPrefs.SetInt(SpotOverridePrefPrefix + entry.advertisedName, next);
+        PlayerPrefs.Save();
+
+        if (index < states.Length)
+        {
+            states[index].tracking = false;
+            states[index].armed = true;
+            if (entry.anchor == null)
+            {
+                states[index].samples.Clear();
+                states[index].smoothed = float.NaN;
+            }
+        }
+        if (entry.anchor == null)
+        {
+            if (candidate == index) candidate = -1;
+            if (lastSnappedIndex == index) lastSnappedIndex = -1;
+        }
+    }
+
+    private void ForceSnapToSpot(int index)
+    {
+        if (index < 0 || index >= beacons.Count || beacons[index].anchor == null) return;
+        if (index < states.Length)
+        {
+            states[index].peak = snapRssiThreshold;
+            states[index].peakTime = Time.time;
+        }
+        Fire(index, Time.time, allowWalkCompensation: false);
     }
 }

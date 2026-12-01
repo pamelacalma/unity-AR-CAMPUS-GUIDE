@@ -44,18 +44,19 @@ public class RadioScannerPlugin {
     private final ArrayList<JSONObject> wifiScans = new ArrayList<>();
     private final ArrayList<JSONObject> bleAdvs = new ArrayList<>();
     private final Map<String, String> knownNames = new HashMap<>();
+    private final java.util.Set<String> trustedAddresses = new java.util.HashSet<>();
 
     private BroadcastReceiver wifiReceiver;
     private BluetoothLeScanner bleScanner;
     private ScanCallback bleCallback;
-    private boolean running;
-    private int wifiIntervalMs = 2000;
-    private String[] blePrefixes = new String[0];
-    private UUID serviceUuid = null;   // when set, Android filters scan results by this advertised service
+    private volatile boolean running;
+    private volatile int wifiIntervalMs = 2000;
+    private volatile String[] blePrefixes = new String[0];
+    private volatile UUID serviceUuid = null;   // when set, Android filters scan results by this advertised service
     private long lastWifiTs = 0;
-    private int scanRequests = 0;
-    private int scanRejected = 0;
-    private String lastError = "";
+    private volatile int scanRequests = 0;
+    private volatile int scanRejected = 0;
+    private volatile String lastError = "";
 
     public RadioScannerPlugin(Activity activity) {
         ctx = activity.getApplicationContext();
@@ -85,6 +86,12 @@ public class RadioScannerPlugin {
         }
         blePrefixes = prefixes.toArray(new String[0]);
         ArrayList<String> problems = new ArrayList<>();
+        synchronized (lock) {
+            trustedAddresses.clear();
+            lastError = "";
+        }
+        scanRequests = 0;
+        scanRejected = 0;
         running = true;
 
         try {
@@ -138,11 +145,9 @@ public class RadioScannerPlugin {
                         @Override public void onScanFailed(int code) { lastError = "ble_scan_failed_" + code; }
                     };
                     List<ScanFilter> filters = new ArrayList<>();
-                    if (serviceUuid != null) {
-                        filters.add(new ScanFilter.Builder().setServiceUuid(new ParcelUuid(serviceUuid)).build());
-                    } else {
-                        filters.add(new ScanFilter.Builder().build());
-                    }
+                    // Use an unfiltered foreground ScanFilter and filter in handleBle so devices
+                    // splitting SERVICE_UUID vs LocalName across ADV_IND / SCAN_RSP are never dropped.
+                    filters.add(new ScanFilter.Builder().build());
                     bleScanner.startScan(filters, s, bleCallback);
                 }
             }
@@ -170,18 +175,21 @@ public class RadioScannerPlugin {
         JSONObject root = new JSONObject();
         JSONArray ws = new JSONArray();
         JSONArray bs = new JSONArray();
+        String err;
         synchronized (lock) {
             for (JSONObject o : wifiScans) ws.put(o);
             for (JSONObject o : bleAdvs) bs.put(o);
             wifiScans.clear();
             bleAdvs.clear();
+            err = lastError;
+            lastError = "";
         }
         try {
             root.put("wifiScans", ws);
             root.put("ble", bs);
             root.put("scanRequests", scanRequests);
             root.put("scanRejected", scanRejected);
-            root.put("lastError", lastError);
+            root.put("lastError", err);
         } catch (Exception ignored) {}
         return root.toString();
     }
@@ -228,26 +236,52 @@ public class RadioScannerPlugin {
         try {
             String addr = r.getDevice() != null ? r.getDevice().getAddress() : "";
             String name = r.getScanRecord() != null ? r.getScanRecord().getDeviceName() : null;
-            if (name == null || name.length() == 0) {
-                try { name = r.getDevice() != null ? r.getDevice().getName() : null; } catch (Exception ignored) {}
-            }
-            synchronized (lock) {
-                if (name != null && name.length() > 0 && addr != null && addr.length() > 0) {
-                    knownNames.put(addr, name);
-                } else if ((name == null || name.length() == 0) && addr != null) {
-                    name = knownNames.get(addr);
+
+            boolean uuidMatched = false;
+            if (serviceUuid != null && r.getScanRecord() != null && r.getScanRecord().getServiceUuids() != null) {
+                for (ParcelUuid pu : r.getScanRecord().getServiceUuids()) {
+                    if (pu != null && serviceUuid.equals(pu.getUuid())) {
+                        uuidMatched = true;
+                        break;
+                    }
                 }
             }
-            if (blePrefixes.length > 0) {
-                if (name != null && name.length() > 0) {
-                    String upper = name.toUpperCase(Locale.ROOT);
-                    boolean matched = false;
-                    for (String p : blePrefixes) {
-                        if (upper.startsWith(p)) { matched = true; break; }
+
+            boolean addrTrusted = false;
+            synchronized (lock) {
+                if ((name == null || name.length() == 0) && addr != null && addr.length() > 0) {
+                    name = knownNames.get(addr);
+                }
+                addrTrusted = addr != null && trustedAddresses.contains(addr);
+            }
+
+            // Avoid Binder IPC per ambient BLE packet: only ask BluetoothDevice.getName()
+            // when the device is already vouched for by our UUID or trusted cache.
+            if ((name == null || name.length() == 0) && (uuidMatched || addrTrusted) && r.getDevice() != null) {
+                try { name = r.getDevice().getName(); } catch (Exception ignored) {}
+            }
+
+            boolean prefixMatched = false;
+            if (blePrefixes.length > 0 && name != null && name.length() > 0) {
+                String upper = name.toUpperCase(Locale.ROOT);
+                for (String p : blePrefixes) {
+                    if (upper.startsWith(p)) {
+                        prefixMatched = true;
+                        break;
                     }
-                    if (!matched) return;
-                } else if (serviceUuid == null) {
-                    return; // nameless and no UUID filter to vouch for it
+                }
+            }
+
+            if ((serviceUuid != null || blePrefixes.length > 0) && !uuidMatched && !prefixMatched && !addrTrusted) {
+                return;
+            }
+
+            synchronized (lock) {
+                if (addr != null && addr.length() > 0) {
+                    trustedAddresses.add(addr);
+                    if (name != null && name.length() > 0 && (knownNames.containsKey(addr) || knownNames.size() < 512)) {
+                        knownNames.put(addr, name);
+                    }
                 }
             }
             JSONObject o = new JSONObject();

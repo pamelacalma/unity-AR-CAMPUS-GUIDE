@@ -10,6 +10,12 @@ using UnityEditor;
 /// </summary>
 public class BleSpotGizmo : MonoBehaviour
 {
+    [Header("Assigned Hardware Override (Optional)")]
+    [Tooltip("Custom BLE advertised name for the beacon placed here (e.g. BEACON_08 or NODE_A). Leave empty to use default BEACON_01..05.")]
+    public string assignedBeaconName = "";
+    [Tooltip("Optional BLE MAC address (e.g. 74:4D:BD:6E:68:F3) for this spot's board.")]
+    public string assignedMacAddress = "";
+
 #if !UNITY_EDITOR
 #pragma warning disable 0414
 #endif
@@ -62,9 +68,10 @@ public class BleSpotGizmo : MonoBehaviour
 
         var style = new GUIStyle(EditorStyles.boldLabel);
         style.normal.textColor = Color.white;
+        string hwTag = !string.IsNullOrWhiteSpace(assignedBeaconName) ? $" [{assignedBeaconName.Trim()}]" : "";
         string labelText = string.IsNullOrWhiteSpace(roleNote)
-            ? $"{spotLabel}\n{floorLabel} ({mountHeightMeters:0.0}m)"
-            : $"{spotLabel}\n{floorLabel} ({mountHeightMeters:0.0}m) · {roleNote}";
+            ? $"{spotLabel}{hwTag}\n{floorLabel} ({mountHeightMeters:0.0}m)"
+            : $"{spotLabel}{hwTag}\n{floorLabel} ({mountHeightMeters:0.0}m) · {roleNote}";
         Handles.Label(
             mountPos + Vector3.up * 0.28f,
             labelText,

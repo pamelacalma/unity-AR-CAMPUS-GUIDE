@@ -86,8 +86,18 @@ public class NavigationHUD : MonoBehaviour
     private TMP_Text thenText;
     private TMP_Text bottomPromptText;
     private UnityEngine.UI.Button bottomHandleButton;
+    private UnityEngine.UI.Button map2dButton;
+    private UnityEngine.UI.Button blePillButton;
+    private UnityEngine.UI.Image blePillDot;
+    private TMP_Text blePillText;
     private UIManager cachedUiManager;
     private DestinationManager cachedDestinationManager;
+    private BlePositionProvider cachedBleProvider;
+    private RadioScanner cachedRadioScanner;
+    private SpatialAnchorAligner cachedAligner;
+    private bool radioRefsResolved;
+    private bool lastPillWasScannerError;
+    private float nextBlePillRefresh;
     private bool threeFingerLatch;
 
     private void Awake()
@@ -179,11 +189,92 @@ public class NavigationHUD : MonoBehaviour
 
         UpdateDirectionArrow(drawerOpen);
         UpdatePwdToggle(drawerOpen);
+        UpdateMapAndBleChrome(inArView, drawerOpen);
 
         if (Time.time >= nextRefresh)
         {
             nextRefresh = Time.time + 0.15f;
             RefreshBottomPrompt();
+        }
+    }
+
+    private void UpdateMapAndBleChrome(bool inArView, bool drawerOpen)
+    {
+        bool showQuick = inArView && !drawerOpen;
+        if (map2dButton != null && map2dButton.gameObject.activeSelf != showQuick)
+            map2dButton.gameObject.SetActive(showQuick);
+        if (blePillButton != null && blePillButton.gameObject.activeSelf != showQuick)
+            blePillButton.gameObject.SetActive(showQuick);
+
+        if (!showQuick || blePillText == null || Time.unscaledTime < nextBlePillRefresh)
+            return;
+        nextBlePillRefresh = Time.unscaledTime + 0.25f;
+
+        if (!radioRefsResolved)
+        {
+            radioRefsResolved = true;
+            if (cachedBleProvider == null) cachedBleProvider = FindAnyObjectByType<BlePositionProvider>(FindObjectsInactive.Include);
+            if (cachedRadioScanner == null) cachedRadioScanner = FindAnyObjectByType<RadioScanner>(FindObjectsInactive.Include);
+            if (cachedAligner == null) cachedAligner = FindAnyObjectByType<SpatialAnchorAligner>(FindObjectsInactive.Include);
+        }
+
+        string scannerStatus = cachedRadioScanner != null ? (cachedRadioScanner.Status ?? "") : "";
+        bool isPermissionOrToggleError =
+            scannerStatus.IndexOf("ble_off", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            scannerStatus.IndexOf("location_off", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            scannerStatus.IndexOf("permission", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        bool isScanFailure =
+            scannerStatus.IndexOf("ble_scan_failed", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            scannerStatus.IndexOf("ble_error", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            scannerStatus.IndexOf("ble_scanner_null", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            scannerStatus.IndexOf("plugin error", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        bool hasScannerError = isPermissionOrToggleError || isScanFailure;
+        lastPillWasScannerError = hasScannerError;
+
+        if (hasScannerError)
+        {
+            if (blePillDot != null) blePillDot.color = new Color(0.96f, 0.35f, 0.32f, 1f);
+            if (scannerStatus.IndexOf("permission", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                blePillText.text = "Allow Nearby & Location (Tap to retry)";
+            else if (isScanFailure)
+                blePillText.text = "BLE scan paused (Tap to restart)";
+            else
+                blePillText.text = "Turn ON Bluetooth & Location";
+            return;
+        }
+
+        if (cachedBleProvider != null)
+        {
+            bool useCandidate = (cachedBleProvider.IsTrackingCandidate || !cachedBleProvider.HasSnapped) &&
+                                cachedBleProvider.CurrentCandidateIndex >= 0;
+            int idx = useCandidate ? cachedBleProvider.CurrentCandidateIndex : cachedBleProvider.LastSnappedIndex;
+            if (idx >= 0 && idx < cachedBleProvider.Beacons.Count)
+            {
+                var b = cachedBleProvider.Beacons[idx];
+                if (b.anchor != null)
+                {
+                    string kind = b.isWifiAp ? "Wi-Fi" : "BLE";
+                    string spot = b.anchor.name.Replace("BLE_Spot_", "");
+                    bool live = cachedBleProvider.TryGetSmoothedRssi(idx, out float rssi);
+                    if (blePillDot != null)
+                        blePillDot.color = live ? new Color(0.18f, 0.92f, 0.45f, 1f) : new Color(0.18f, 0.88f, 1f, 1f);
+                    blePillText.text = live
+                        ? $"{kind}: {b.advertisedName} ({rssi:0} dBm) \u00B7 {spot}"
+                        : $"Locked: {spot} ({b.advertisedName})";
+                    return;
+                }
+            }
+        }
+
+        if (cachedAligner != null && cachedAligner.HasAligned)
+        {
+            if (blePillDot != null) blePillDot.color = new Color(0.28f, 0.85f, 1f, 1f);
+            blePillText.text = "BLE scanning \u00B7 ARCore active (Tap for 2D Map)";
+        }
+        else
+        {
+            if (blePillDot != null) blePillDot.color = new Color(0.98f, 0.72f, 0.22f, 1f);
+            blePillText.text = "Scanning for Miguel BLE beacons...";
         }
     }
 
@@ -699,10 +790,13 @@ public class NavigationHUD : MonoBehaviour
         promptRect.anchorMax = new Vector2(0.5f, 0f);
         promptRect.pivot = new Vector2(0.5f, 0f);
         promptRect.anchoredPosition = new Vector2(0f, 92f);
-        promptRect.sizeDelta = new Vector2(820f, 128f);
+        promptRect.sizeDelta = new Vector2(560f, 128f);
 
         bottomPromptText = promptGo.GetComponent<TextMeshProUGUI>();
         bottomPromptText.fontSize = 44f;
+        bottomPromptText.enableAutoSizing = true;
+        bottomPromptText.fontSizeMin = 28f;
+        bottomPromptText.fontSizeMax = 44f;
         bottomPromptText.fontStyle = FontStyles.Normal;
         bottomPromptText.alignment = TextAlignmentOptions.Center;
         bottomPromptText.color = Color.white;
@@ -749,6 +843,131 @@ public class NavigationHUD : MonoBehaviour
         bottomHandleButton = handleTapGo.GetComponent<UnityEngine.UI.Button>();
         bottomHandleButton.targetGraphic = hitImg;
         bottomHandleButton.onClick.AddListener(OpenRoomSearchDrawer);
+
+        // 4. Bottom-Right Circular 2D Map Button (mirrors bottom-left PWD button)
+        var mapBtnGo = new GameObject(
+            "Map2DButton",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(UnityEngine.UI.Image),
+            typeof(UnityEngine.UI.Button));
+        mapBtnGo.transform.SetParent(rootRect, false);
+
+        var mapBtnRect = mapBtnGo.GetComponent<RectTransform>();
+        mapBtnRect.anchorMin = new Vector2(1f, 0f);
+        mapBtnRect.anchorMax = new Vector2(1f, 0f);
+        mapBtnRect.pivot = new Vector2(1f, 0f);
+        mapBtnRect.anchoredPosition = new Vector2(-40f, 84f);
+        mapBtnRect.sizeDelta = new Vector2(142f, 142f);
+
+        var mapBtnImg = mapBtnGo.GetComponent<UnityEngine.UI.Image>();
+        mapBtnImg.sprite = GetCircleSprite();
+        mapBtnImg.color = new Color(0.11f, 0.25f, 0.18f, 0.92f);
+
+        var mapRingGo = new GameObject("OuterRing", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+        mapRingGo.transform.SetParent(mapBtnRect, false);
+        var mapRingRect = mapRingGo.GetComponent<RectTransform>();
+        mapRingRect.anchorMin = Vector2.zero;
+        mapRingRect.anchorMax = Vector2.one;
+        mapRingRect.offsetMin = new Vector2(-4f, -4f);
+        mapRingRect.offsetMax = new Vector2(4f, 4f);
+        var mapRingImg = mapRingGo.GetComponent<UnityEngine.UI.Image>();
+        mapRingImg.sprite = GetRingSprite();
+        mapRingImg.color = new Color(0.32f, 0.85f, 0.48f, 0.85f);
+        mapRingImg.raycastTarget = false;
+
+        var mapLabelGo = new GameObject("MapLabel", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        mapLabelGo.transform.SetParent(mapBtnRect, false);
+        var mapLabelRect = mapLabelGo.GetComponent<RectTransform>();
+        mapLabelRect.anchorMin = Vector2.zero;
+        mapLabelRect.anchorMax = Vector2.one;
+        mapLabelRect.offsetMin = new Vector2(8f, 8f);
+        mapLabelRect.offsetMax = new Vector2(-8f, -8f);
+        var mapLabelTmp = mapLabelGo.GetComponent<TextMeshProUGUI>();
+        mapLabelTmp.text = "2D\nMAP";
+        mapLabelTmp.fontSize = 30f;
+        mapLabelTmp.fontStyle = FontStyles.Bold;
+        mapLabelTmp.alignment = TextAlignmentOptions.Center;
+        mapLabelTmp.color = Color.white;
+        mapLabelTmp.raycastTarget = false;
+
+        map2dButton = mapBtnGo.GetComponent<UnityEngine.UI.Button>();
+        map2dButton.targetGraphic = mapBtnImg;
+        map2dButton.onClick.AddListener(Open2DMapView);
+
+        // 5. Live Position / BLE Beacon Status Pill (just above the bottom bar; tap opens 2D Map)
+        var pillGo = new GameObject(
+            "BleStatusPill",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(UnityEngine.UI.Image),
+            typeof(UnityEngine.UI.Button));
+        pillGo.transform.SetParent(rootRect, false);
+
+        var statusPillRect = pillGo.GetComponent<RectTransform>();
+        statusPillRect.anchorMin = new Vector2(0.5f, 0f);
+        statusPillRect.anchorMax = new Vector2(0.5f, 0f);
+        statusPillRect.pivot = new Vector2(0.5f, 0f);
+        statusPillRect.anchoredPosition = new Vector2(0f, 240f);
+        statusPillRect.sizeDelta = new Vector2(620f, 54f);
+
+        var statusPillBg = pillGo.GetComponent<UnityEngine.UI.Image>();
+        statusPillBg.sprite = GetRoundedPillSprite();
+        statusPillBg.type = UnityEngine.UI.Image.Type.Sliced;
+        statusPillBg.color = new Color(0.08f, 0.11f, 0.10f, 0.84f);
+
+        var dotGo = new GameObject("StatusDot", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+        dotGo.transform.SetParent(statusPillRect, false);
+        var dotRect = dotGo.GetComponent<RectTransform>();
+        dotRect.anchorMin = new Vector2(0f, 0.5f);
+        dotRect.anchorMax = new Vector2(0f, 0.5f);
+        dotRect.pivot = new Vector2(0f, 0.5f);
+        dotRect.anchoredPosition = new Vector2(22f, 0f);
+        dotRect.sizeDelta = new Vector2(18f, 18f);
+        blePillDot = dotGo.GetComponent<UnityEngine.UI.Image>();
+        blePillDot.sprite = GetCircleSprite();
+        blePillDot.color = new Color(0.98f, 0.72f, 0.22f, 1f);
+        blePillDot.raycastTarget = false;
+
+        var pillTextGo = new GameObject("StatusText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        pillTextGo.transform.SetParent(statusPillRect, false);
+        var pillTextRect = pillTextGo.GetComponent<RectTransform>();
+        pillTextRect.anchorMin = Vector2.zero;
+        pillTextRect.anchorMax = Vector2.one;
+        pillTextRect.offsetMin = new Vector2(52f, 4f);
+        pillTextRect.offsetMax = new Vector2(-20f, -4f);
+        blePillText = pillTextGo.GetComponent<TextMeshProUGUI>();
+        blePillText.fontSize = 23f;
+        blePillText.fontStyle = FontStyles.Bold;
+        blePillText.alignment = TextAlignmentOptions.MidlineLeft;
+        blePillText.color = Color.white;
+        blePillText.textWrappingMode = TextWrappingModes.NoWrap;
+        blePillText.overflowMode = TextOverflowModes.Ellipsis;
+        blePillText.text = "Scanning for Miguel BLE beacons...";
+        blePillText.raycastTarget = false;
+
+        blePillButton = pillGo.GetComponent<UnityEngine.UI.Button>();
+        blePillButton.targetGraphic = statusPillBg;
+        blePillButton.onClick.AddListener(OnBlePillClicked);
+    }
+
+    private void OnBlePillClicked()
+    {
+        if (lastPillWasScannerError && cachedRadioScanner != null)
+        {
+            cachedRadioScanner.RestartScanning();
+            nextBlePillRefresh = 0f;
+            return;
+        }
+        Open2DMapView();
+    }
+
+    private void Open2DMapView()
+    {
+        if (cachedUiManager == null)
+            cachedUiManager = FindAnyObjectByType<UIManager>();
+        if (cachedUiManager != null)
+            cachedUiManager.Show2DMap();
     }
 
     private void OpenRoomSearchDrawer()

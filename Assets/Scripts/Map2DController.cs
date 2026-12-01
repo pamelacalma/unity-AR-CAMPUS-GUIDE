@@ -57,7 +57,9 @@ public class Map2DController : MonoBehaviour
     private bool hasValidBounds;
     private bool uiBuilt;
     private float nextRedrawTime;
-    private CampusBuildingCode selectedBuilding = CampusBuildingCode.All;
+    private CampusBuildingCode selectedBuilding = CampusBuildingCode.M;
+    private CampusBuildingCode bakedBuilding = (CampusBuildingCode)(-1);
+    private BlePositionProvider bleProvider;
 
     private void Awake()
     {
@@ -80,7 +82,8 @@ public class Map2DController : MonoBehaviour
     {
         AutoDiscoverReferences();
         EnsureMapUiBuilt();
-        BakeBaseNavMeshFloorplan();
+        if (baseFloorTexture == null || bakedBuilding != selectedBuilding)
+            BakeBaseNavMeshFloorplan();
         RefreshPinWidgets();
         RedrawDynamicOverlay();
     }
@@ -96,6 +99,7 @@ public class Map2DController : MonoBehaviour
         if (uiManager == null) uiManager = FindAnyObjectByType<UIManager>();
         if (destinationManager == null) destinationManager = FindAnyObjectByType<DestinationManager>();
         if (pathVisualizer == null) pathVisualizer = FindAnyObjectByType<PathVisualizer>();
+        if (bleProvider == null) bleProvider = FindAnyObjectByType<BlePositionProvider>();
         if (mapPanelRoot == null && uiManager != null && uiManager.map2DPanel != null)
             mapPanelRoot = uiManager.map2DPanel.GetComponent<RectTransform>();
         if (mapPanelRoot == null)
@@ -244,6 +248,7 @@ public class Map2DController : MonoBehaviour
             if (CampusBuildingManager.Instance != null)
                 CampusBuildingManager.Instance.SetBuildingFilter(code);
             UpdateBuildingTabHighlights();
+            BakeBaseNavMeshFloorplan();
             RefreshPinWidgets();
             RedrawDynamicOverlay();
         });
@@ -304,23 +309,67 @@ public class Map2DController : MonoBehaviour
             return;
         }
 
-        Vector3 min = tri.vertices[0];
-        Vector3 max = tri.vertices[0];
-        for (int i = 1; i < tri.vertices.Length; i++)
+        int triCount = tri.indices.Length / 3;
+        var includedTris = new List<int>(triCount);
+        if (selectedBuilding == CampusBuildingCode.M)
         {
-            min = Vector3.Min(min, tri.vertices[i]);
-            max = Vector3.Max(max, tri.vertices[i]);
+            for (int t = 0; t < triCount; t++)
+            {
+                Vector3 a = tri.vertices[tri.indices[t * 3 + 0]];
+                Vector3 b = tri.vertices[tri.indices[t * 3 + 1]];
+                Vector3 c = tri.vertices[tri.indices[t * 3 + 2]];
+                if (IsMiguel1FVertex(a) && IsMiguel1FVertex(b) && IsMiguel1FVertex(c))
+                    includedTris.Add(t);
+            }
+        }
+        if (includedTris.Count == 0)
+        {
+            for (int t = 0; t < triCount; t++)
+                includedTris.Add(t);
         }
 
-        // Include destination targets in bounds so pins never clip off the edge
+        Vector3 min = new Vector3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
+        Vector3 max = new Vector3(float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity);
+        for (int k = 0; k < includedTris.Count; k++)
+        {
+            int t = includedTris[k];
+            for (int corner = 0; corner < 3; corner++)
+            {
+                Vector3 v = tri.vertices[tri.indices[t * 3 + corner]];
+                min = Vector3.Min(min, v);
+                max = Vector3.Max(max, v);
+            }
+        }
+
+        // Include destination targets (for active building filter) and Miguel 1F BLE spots in bounds.
         if (destinationManager != null && destinationManager.targets != null)
         {
             foreach (Transform t in destinationManager.targets)
             {
                 if (t == null) continue;
+                if (selectedBuilding != CampusBuildingCode.All &&
+                    CampusPoiMetadata.GetOrInfer(t).building != selectedBuilding)
+                    continue;
                 min = Vector3.Min(min, t.position);
                 max = Vector3.Max(max, t.position);
             }
+        }
+
+        if ((selectedBuilding == CampusBuildingCode.M || selectedBuilding == CampusBuildingCode.All) && bleProvider != null)
+        {
+            for (int i = 0; i < bleProvider.Miguel1FSpots.Count; i++)
+            {
+                Transform spot = bleProvider.Miguel1FSpots[i];
+                if (spot == null) continue;
+                min = Vector3.Min(min, spot.position);
+                max = Vector3.Max(max, spot.position);
+            }
+        }
+
+        if (float.IsInfinity(min.x))
+        {
+            min = tri.vertices[0];
+            max = tri.vertices[0];
         }
 
         min -= new Vector3(worldPaddingMeters, 0f, worldPaddingMeters);
@@ -337,9 +386,9 @@ public class Map2DController : MonoBehaviour
         Color32 rampCol = rampElevatorColor;
         Color32 edgeCol = floorBorderColor;
 
-        int triCount = tri.indices.Length / 3;
-        for (int t = 0; t < triCount; t++)
+        for (int k = 0; k < includedTris.Count; k++)
         {
+            int t = includedTris[k];
             Vector3 v0 = tri.vertices[tri.indices[t * 3 + 0]];
             Vector3 v1 = tri.vertices[tri.indices[t * 3 + 1]];
             Vector3 v2 = tri.vertices[tri.indices[t * 3 + 2]];
@@ -374,8 +423,9 @@ public class Map2DController : MonoBehaviour
         }
 
         // Outline NavMesh triangle edges weakly so corridor structure pops
-        for (int t = 0; t < triCount; t++)
+        for (int k = 0; k < includedTris.Count; k++)
         {
+            int t = includedTris[k];
             Vector2Int p0 = WorldToPixel(tri.vertices[tri.indices[t * 3 + 0]], size);
             Vector2Int p1 = WorldToPixel(tri.vertices[tri.indices[t * 3 + 1]], size);
             Vector2Int p2 = WorldToPixel(tri.vertices[tri.indices[t * 3 + 2]], size);
@@ -386,8 +436,16 @@ public class Map2DController : MonoBehaviour
 
         baseFloorTexture.SetPixels32(basePixels);
         baseFloorTexture.Apply();
+        bakedBuilding = selectedBuilding;
         if (mapRawImage != null)
             mapRawImage.texture = dynamicMapTexture;
+    }
+
+    private static bool IsMiguel1FVertex(Vector3 v)
+    {
+        return v.y >= -3.8f && v.y <= -1.0f &&
+               v.x >= -32f && v.x <= 26f &&
+               v.z >= -20f && v.z <= 18f;
     }
 
     public void RefreshPinWidgets()
@@ -410,6 +468,8 @@ public class Map2DController : MonoBehaviour
 
             CampusPoiInfo info = CampusPoiMetadata.GetOrInfer(t);
             if (selectedBuilding != CampusBuildingCode.All && info.building != selectedBuilding)
+                continue;
+            if (selectedBuilding == CampusBuildingCode.M && info.floorNumber != 1)
                 continue;
 
             int capturedIdx = i;
@@ -480,6 +540,40 @@ public class Map2DController : MonoBehaviour
 
         if (hasValidBounds && pathVisualizer != null)
         {
+            // Draw configured Miguel 1F BLE beacon spots
+            if ((selectedBuilding == CampusBuildingCode.M || selectedBuilding == CampusBuildingCode.All) && bleProvider != null)
+            {
+                var beacons = bleProvider.Beacons;
+                int candIdx = (bleProvider.IsTrackingCandidate || !bleProvider.HasSnapped)
+                    ? bleProvider.CurrentCandidateIndex
+                    : -1;
+                int snapIdx = bleProvider.LastSnappedIndex;
+                for (int i = 0; i < beacons.Count; i++)
+                {
+                    var b = beacons[i];
+                    if (b.isWifiAp || b.anchor == null || b.anchor.position.y >= 0f) continue;
+                    Vector2Int bPx = WorldToPixel(b.anchor.position, size);
+                    bool isSnapped = (i == snapIdx);
+                    bool isCand = (i == candIdx);
+                    bool hasRssi = bleProvider.TryGetSmoothedRssi(i, out _);
+
+                    if (isSnapped || isCand)
+                    {
+                        DrawDisc(workingPixels, size, bPx, isSnapped ? 8 : 7, new Color32(0, 255, 180, 255));
+                        DrawDisc(workingPixels, size, bPx, 4, new Color32(45, 245, 120, 255));
+                    }
+                    else if (hasRssi)
+                    {
+                        DrawDisc(workingPixels, size, bPx, 7, new Color32(60, 235, 120, 255));
+                        DrawDisc(workingPixels, size, bPx, 4, new Color32(25, 140, 75, 255));
+                    }
+                    else
+                    {
+                        DrawDisc(workingPixels, size, bPx, 4, new Color32(245, 165, 40, 255));
+                    }
+                }
+            }
+
             // Draw active NavMesh route polyline
             IReadOnlyList<Vector3> corners = pathVisualizer.CurrentPathCorners;
             if (corners != null && corners.Count >= 2)
@@ -526,6 +620,22 @@ public class Map2DController : MonoBehaviour
                 : new Color(0.14f, 0.36f, 0.19f, 0.92f);
         }
 
+        string beaconSuffix = "";
+        if (bleProvider != null)
+        {
+            int idx = (bleProvider.IsTrackingCandidate || !bleProvider.HasSnapped) && bleProvider.CurrentCandidateIndex >= 0
+                ? bleProvider.CurrentCandidateIndex
+                : bleProvider.LastSnappedIndex;
+            if (idx >= 0 && idx < bleProvider.Beacons.Count)
+            {
+                string bName = bleProvider.Beacons[idx].advertisedName;
+                if (bleProvider.TryGetSmoothedRssi(idx, out float rssi))
+                    beaconSuffix = $" \u00B7 Beacon: {bName} ({rssi:0} dBm)";
+                else
+                    beaconSuffix = $" \u00B7 Beacon: {bName}";
+            }
+        }
+
         if (footerStatusText != null)
         {
             if (selectedBuilding != CampusBuildingCode.All &&
@@ -538,11 +648,11 @@ public class Map2DController : MonoBehaviour
             {
                 CampusPoiInfo info = CampusPoiMetadata.GetOrInfer(activeTarget);
                 string modeStr = pwd ? "PWD Accessible Route" : "Standard Route";
-                footerStatusText.text = $"Selected: <b>{info.FormattedButtonLabel}</b> ({info.BuildingFullName} {info.FloorLabel})\n{modeStr} \u00B7 Distance: {pathVisualizer.DistanceRemaining:0.0} m";
+                footerStatusText.text = $"Selected: <b>{info.FormattedButtonLabel}</b> ({info.BuildingFullName} {info.FloorLabel})\n{modeStr} \u00B7 Distance: {pathVisualizer.DistanceRemaining:0.0} m{beaconSuffix}";
             }
             else
             {
-                footerStatusText.text = "Tap any room pin on the floorplan to preview its route. Legend: Cyan = Standard Route, Green = PWD Route, Blue Dot = You.";
+                footerStatusText.text = $"Tap any room pin on the floorplan to preview its route. Legend: Cyan = Route, Blue Dot = You, Amber/Green = Beacons.{beaconSuffix}";
             }
         }
     }

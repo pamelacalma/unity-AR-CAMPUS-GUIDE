@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Android;
 using UnityEngine.XR.ARFoundation;
 
 /// <summary>
@@ -48,9 +49,30 @@ public class MockPositionProvider : MonoBehaviour, IPositionProvider
 
     private void Awake()
     {
+        if (Mathf.Approximately(unityZCompassBearingDeg, 0f))
+            unityZCompassBearingDeg = 340f;
         defaultUnityZCompassBearingDeg = unityZCompassBearingDeg;
         if (PlayerPrefs.HasKey(CompassBearingPrefKey))
             unityZCompassBearingDeg = Mathf.Repeat(PlayerPrefs.GetFloat(CompassBearingPrefKey), 360f);
+
+        if (beacons.Count <= 1)
+        {
+            var m1Spots = new List<Transform>();
+            foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include))
+            {
+                if (t == null || string.IsNullOrEmpty(t.gameObject.scene.name)) continue;
+                if (t.name.StartsWith("BLE_Spot_M1F_", StringComparison.OrdinalIgnoreCase))
+                    m1Spots.Add(t);
+            }
+            m1Spots.Sort((a, b) => string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase));
+            foreach (Transform spot in m1Spots)
+            {
+                string shortName = spot.name.Replace("BLE_Spot_", "");
+                if (beacons.Exists(b => b.anchor == spot || string.Equals(b.beaconName, shortName, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                beacons.Add(new BeaconAnchor { beaconName = shortName, anchor = spot });
+            }
+        }
     }
 
     private IEnumerator Start()
@@ -65,10 +87,31 @@ public class MockPositionProvider : MonoBehaviour, IPositionProvider
         while (UIManager.IsMainMenuActive)
             yield return null;
 
+        if (Application.platform == RuntimePlatform.Android)
+        {
+            float permWait = 0f;
+            while (permWait < 60f && !Permission.HasUserAuthorizedPermission(Permission.Camera))
+            {
+                permWait += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            RadioScanner scanner = FindAnyObjectByType<RadioScanner>();
+            while (scanner != null && !scanner.IsRunning && permWait < 60f)
+            {
+                string st = scanner.Status ?? "";
+                if (st.IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    st.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0)
+                    break;
+                permWait += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+
         // Wait until ARCore is tracking (so TrackedPoseDriver has initialized Main Camera's
         // local pose) or until timeout, so the initial XR Origin snap isn't offset by startup drift.
         float elapsed = 0f;
-        float maxWait = Application.platform == RuntimePlatform.Android ? startAlignTimeoutSeconds : 0.2f;
+        float maxWait = Application.platform == RuntimePlatform.Android ? Mathf.Max(4.5f, startAlignTimeoutSeconds) : 0.2f;
         while (elapsed < maxWait)
         {
             bool arReady = ARSession.state == ARSessionState.SessionTracking;
@@ -83,7 +126,33 @@ public class MockPositionProvider : MonoBehaviour, IPositionProvider
         yield return null;
 
         SpatialAnchorAligner aligner = FindAnyObjectByType<SpatialAnchorAligner>();
-        if (aligner != null && aligner.HasAligned)
+        BlePositionProvider ble = FindAnyObjectByType<BlePositionProvider>();
+
+        // Give RadioScanner + BlePositionProvider a short scan window before falling back to Entrance_1.
+        float bleWindow = Application.platform == RuntimePlatform.Android ? 1.4f : 0.25f;
+        float bleElapsed = 0f;
+        while (bleElapsed < bleWindow)
+        {
+            if ((aligner != null && aligner.HasAligned) || (ble != null && ble.HasSnapped))
+                yield break;
+            bleElapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        if (ble != null && !ble.HasSnapped && ble.HasRecentConfiguredBeaconSignal(2.5f))
+        {
+            float lockWait = 0f;
+            float lockMax = ble.InitialLockDurationSeconds + 0.8f;
+            while (lockWait < lockMax)
+            {
+                if ((aligner != null && aligner.HasAligned) || ble.HasSnapped)
+                    yield break;
+                lockWait += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+
+        if ((aligner != null && aligner.HasAligned) || (ble != null && ble.HasSnapped))
             yield break;
 
         SimulateAtBeacon(beacons[0].beaconName);
