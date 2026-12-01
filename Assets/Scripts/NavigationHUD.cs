@@ -298,6 +298,15 @@ public class NavigationHUD : MonoBehaviour
 
         bool topBannerHandlesStatus = showDirectionArrow && pathVisualizer.CurrentDestination != null;
 
+        if (pathVisualizer.State == NavState.OutOfBuilding)
+        {
+            string msg = "Not inside a campus building.\nMove near a building beacon to navigate.";
+            bottomPromptText.text = topBannerHandlesStatus ? "" : msg;
+            bottomPromptText.color = new Color(1f, 0.85f, 0.45f, 1f);
+            if (statusText != null) statusText.text = "Outside building — move near a beacon";
+            return;
+        }
+
         // Screen 3: "Adjusting navigation ..." when rerouting or off-mesh with a selected destination
         if (Time.time < toastUntil ||
             (pathVisualizer.CurrentDestination != null && pathVisualizer.State == NavState.OffMesh))
@@ -397,6 +406,21 @@ public class NavigationHUD : MonoBehaviour
             : new Color(0.08f, 0.36f, 0.22f, 0.96f);
         Color amberBannerColor = new Color(0.64f, 0.34f, 0.06f, 0.96f);
         Color arrivedBannerColor = new Color(0.12f, 0.58f, 0.29f, 0.98f);
+
+        if (pathVisualizer.State == NavState.OutOfBuilding)
+        {
+            ApplyBannerContent(
+                amberBannerColor,
+                NavManeuverType.TurnAround,
+                "Outside Building",
+                "Move near a campus beacon to navigate",
+                "Works inside M, SJ & GK buildings",
+                showLiveBadge: false,
+                showThen: false,
+                thenType: NavManeuverType.Straight,
+                thenLabel: "");
+            return;
+        }
 
         if (pathVisualizer.State == NavState.Arrived)
         {
