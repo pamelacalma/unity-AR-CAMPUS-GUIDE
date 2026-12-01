@@ -88,6 +88,15 @@ public class PathVisualizer : MonoBehaviour
     [SerializeField] private bool bypassBeaconGateInEditor = true;
     [SerializeField] private BlePositionProvider blePositionProvider;
 
+    [Header("3D AR Turn Signposts")]
+    [SerializeField] private bool showTurnSignposts = true;
+    [SerializeField] private int maxTurnSignposts = 3;
+    [SerializeField] private float signpostHeight = 1.55f;
+    [SerializeField] private float signpostMinTurnDeg = 28f;
+    [SerializeField] private float signpostMaxDistance = 24f;
+    [SerializeField] private float signpostMinDistance = 1.2f;
+    [SerializeField] private Color signpostFloorColor = new Color(0.98f, 0.68f, 0.16f, 0.96f);
+
     public NavState State { get; private set; } = NavState.NoDestination;
     public float DistanceRemaining { get; private set; }
     public Transform CurrentDestination => destinationTarget != null ? destinationTarget : fallbackEntrance;
@@ -105,8 +114,10 @@ public class PathVisualizer : MonoBehaviour
     private Vector3[] cornerBuffer = new Vector3[64];
     private readonly PathPolyline activePolyline = new PathPolyline();
     private readonly PathArrowPool arrowPool = new PathArrowPool();
+    private readonly ARTurnSignpostPool turnSignpostPool = new ARTurnSignpostPool();
     private readonly DestinationMarkerVisual destinationMarker = new DestinationMarkerVisual();
     private readonly List<NavManeuverStep> upcomingStepsScratch = new List<NavManeuverStep>(4);
+    private readonly List<NavManeuverStep> signpostStepsScratch = new List<NavManeuverStep>(4);
     private List<Vector3> committedRoute;
     private Transform lastTarget;
     private Transform lastMarkerTarget;
@@ -146,11 +157,10 @@ public class PathVisualizer : MonoBehaviour
             ? lineMat.GetColor("_BaseColor")
             : (lineMat.HasProperty("_Color") ? lineMat.color : Color.cyan);
         ApplyLineTint();
+        Shader fallbackShader = lineRenderer.sharedMaterial != null ? lineRenderer.sharedMaterial.shader : null;
         if (show3DArrows)
-        {
-            Shader fallbackShader = lineRenderer.sharedMaterial != null ? lineRenderer.sharedMaterial.shader : null;
             arrowPool.Configure(gameObject.scene, arrowPrefab, arrowMaterialOverride, pwdAccessibleMode ? pwdArrowColor : arrowColor, fallbackShader);
-        }
+        turnSignpostPool.Configure(gameObject.scene, arrowColor, pwdArrowColor, signpostFloorColor, fallbackShader);
         if (blePositionProvider == null)
             blePositionProvider = FindAnyObjectByType<BlePositionProvider>();
     }
@@ -166,12 +176,14 @@ public class PathVisualizer : MonoBehaviour
     {
         if (aligner != null) aligner.Aligned -= OnAligned;
         arrowPool.HideAll();
+        turnSignpostPool.HideAll();
         destinationMarker.Hide();
     }
 
     private void OnDestroy()
     {
         arrowPool.Dispose();
+        turnSignpostPool.Dispose();
         destinationMarker.Dispose();
     }
 
@@ -342,6 +354,7 @@ public class PathVisualizer : MonoBehaviour
         if (forceRecalc || (timeOk && moved)) Recalculate(target);
 
         Update3DArrows();
+        UpdateTurnSignposts();
         UpdateDestinationMarker();
     }
 
@@ -390,6 +403,35 @@ public class PathVisualizer : MonoBehaviour
             arrived,
             markerPinHeight,
             markerRingRadius,
+            Time.time);
+    }
+
+    private void UpdateTurnSignposts()
+    {
+        if (!showTurnSignposts || State != NavState.Navigating || userTransform == null || activePolyline.Count < 2)
+        {
+            turnSignpostPool.HideAll();
+            return;
+        }
+
+        Shader fallbackShader = lineRenderer != null && lineRenderer.sharedMaterial != null ? lineRenderer.sharedMaterial.shader : null;
+        turnSignpostPool.Configure(gameObject.scene, arrowColor, pwdArrowColor, signpostFloorColor, fallbackShader);
+
+        float userDist = activePolyline.ProjectPointOntoPath(userTransform.position);
+        activePolyline.CollectUpcomingSteps(
+            userDist,
+            signpostMinTurnDeg,
+            1.6f,
+            signpostStepsScratch,
+            Mathf.Max(1, maxTurnSignposts));
+
+        turnSignpostPool.UpdateSignposts(
+            signpostStepsScratch,
+            userTransform.position,
+            pwdAccessibleMode,
+            signpostHeight,
+            signpostMaxDistance,
+            signpostMinDistance,
             Time.time);
     }
 
@@ -530,6 +572,7 @@ public class PathVisualizer : MonoBehaviour
         lineRenderer.positionCount = 0;
         activePolyline.Clear();
         arrowPool.HideAll();
+        turnSignpostPool.HideAll();
         DistanceRemaining = 0f;
     }
 

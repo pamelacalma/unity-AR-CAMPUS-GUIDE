@@ -10094,6 +10094,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlePositionProvider
   scanner: {fileID: 920869946}
   userTransform: {fileID: 2025094322}
+  autoRegisterBleSpotAnchors: 1
   beacons:
   - advertisedName: BEACON_02
     isWifiAp: 0
