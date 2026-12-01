@@ -29,7 +29,7 @@ public class RadioScanner : MonoBehaviour
 {
     [Header("Settings")]
     [Tooltip("Comma-separated BLE device name prefixes to keep (e.g. 'BEACON_,ESP32_,ARB_'). Empty = keep ALL (noisy).")]
-    [SerializeField] private string bleNamePrefix = "BEACON_,ESP32_,ARB_";
+    [SerializeField] private string bleNamePrefix = "BEACON_,ESP32_,ARB_,M1F_,M2F_,M3F_,M4F_,G1F_,G2F_,G3F_,G4F_,S1F_,S2F_,S3F_,S4F_,S5F_,S6F_,BLE_Spot_";
     [Tooltip("Optional: the SERVICE_UUID from the ESP32 sketch, copied exactly. Leave EMPTY to filter by name only.")]
     [SerializeField] private string bleServiceUuid = "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d";
     [SerializeField] private int wifiScanIntervalMs = 2000;
