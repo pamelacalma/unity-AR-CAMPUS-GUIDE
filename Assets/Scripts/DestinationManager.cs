@@ -35,6 +35,9 @@ public class DestinationManager : MonoBehaviour
         public string displayLabel;
         public string searchKeywords;
         public CampusBuildingCode building;
+        public CampusPoiCategory category = CampusPoiCategory.Classroom;
+        public bool isPwdAccessible = true;
+        public int floorNumber = 1;
         public int targetIndex = -1;
         public Transform targetTransform;
     }
@@ -67,8 +70,13 @@ public class DestinationManager : MonoBehaviour
     private Map2DController cachedMapController;
     private float nextMapRefreshTime;
     private TMP_InputField drawerSearchInput;
+    private DrawerSection recommendedSection;
+    private TMP_Text recommendedSourceBadge;
+    private readonly List<(CampusPoiCategory? category, UnityEngine.UI.Button button, UnityEngine.UI.Image image, TMP_Text label)> interestChips =
+        new List<(CampusPoiCategory? category, UnityEngine.UI.Button button, UnityEngine.UI.Image image, TMP_Text label)>();
     private DrawerSection recentSection;
     private readonly Dictionary<CampusBuildingCode, DrawerSection> buildingSections = new Dictionary<CampusBuildingCode, DrawerSection>();
+    private CampusRecommendationEngine recommendationEngine;
 
     private static Sprite cachedRoundedCardSprite;
     private static Sprite cachedSearchIconSprite;
@@ -86,9 +94,36 @@ public class DestinationManager : MonoBehaviour
         LoadRecentRooms();
         HideLegacyBottomPlaceholderPanel();
         BuildRoomCatalog();
+        EnsureRecommendationEngine();
         BuildFigmaBottomSheetDrawer();
+        recommendationEngine?.RefreshRecommendations(false);
+        RefreshRecommendedSectionButtons();
         // Auto-open the Apple Maps / Google Maps style Map + Destination Selection sheet after loading
         SetDrawerOpen(true);
+    }
+
+    private void OnDestroy()
+    {
+        if (recommendationEngine != null)
+            recommendationEngine.RecommendationsUpdated -= OnRecommendationsUpdated;
+    }
+
+    private void EnsureRecommendationEngine()
+    {
+        if (recommendationEngine == null)
+            recommendationEngine = GetComponent<CampusRecommendationEngine>() ?? FindAnyObjectByType<CampusRecommendationEngine>();
+        if (recommendationEngine == null)
+            recommendationEngine = gameObject.AddComponent<CampusRecommendationEngine>();
+
+        recommendationEngine.AutoDiscoverReferences();
+        recommendationEngine.RecommendationsUpdated -= OnRecommendationsUpdated;
+        recommendationEngine.RecommendationsUpdated += OnRecommendationsUpdated;
+    }
+
+    private void OnRecommendationsUpdated(IReadOnlyList<RecommendedPoi> _)
+    {
+        RefreshRecommendedSectionButtons();
+        UpdateAllButtonHighlights();
     }
 
     private void Update()
@@ -130,6 +165,8 @@ public class DestinationManager : MonoBehaviour
 
         if (open)
         {
+            recommendationEngine?.RefreshRecommendations(true);
+            RefreshRecommendedSectionButtons();
             RefreshRecentSectionButtons();
             ApplySearchFilter(ActiveSearchQuery);
             if (showTopMapWhenDrawerOpen)
@@ -162,6 +199,8 @@ public class DestinationManager : MonoBehaviour
         Transform t = targets[targetIndex];
         SelectedRoomCode = LabelFor(t);
         RecordRecentRoom(SelectedRoomCode);
+        CampusPoiInfo info = CampusPoiMetadata.GetOrInfer(t);
+        recommendationEngine?.RecordSelection(SelectedRoomCode, info.building, info.category);
 
         pathVisualizer.SetDestination(t);
         UpdateAllButtonHighlights();
@@ -175,7 +214,11 @@ public class DestinationManager : MonoBehaviour
         SelectedIndex = targets.IndexOf(newTarget);
         SelectedRoomCode = LabelFor(newTarget);
         if (!string.IsNullOrEmpty(SelectedRoomCode))
+        {
             RecordRecentRoom(SelectedRoomCode);
+            CampusPoiInfo info = CampusPoiMetadata.GetOrInfer(newTarget);
+            recommendationEngine?.RecordSelection(SelectedRoomCode, info.building, info.category);
+        }
 
         pathVisualizer.SetDestination(newTarget);
         UpdateAllButtonHighlights();
@@ -206,6 +249,7 @@ public class DestinationManager : MonoBehaviour
 
         SelectedRoomCode = entry.code;
         RecordRecentRoom(entry.code);
+        recommendationEngine?.RecordSelection(entry.code, entry.building, entry.category);
 
         if (entry.targetIndex >= 0 && entry.targetIndex < targets.Count && targets[entry.targetIndex] != null)
         {
@@ -270,6 +314,9 @@ public class DestinationManager : MonoBehaviour
                 displayLabel = buttonCode,
                 searchKeywords = $"{buttonCode} {info.roomCode} {info.displayName} {info.BuildingShortCode} {info.BuildingFullName}",
                 building = info.building,
+                category = info.category,
+                isPwdAccessible = info.isPwdAccessible,
+                floorNumber = info.floorNumber,
                 targetIndex = i,
                 targetTransform = t
             });
@@ -341,12 +388,16 @@ public class DestinationManager : MonoBehaviour
                 allCatalogEntries[existingIdx].searchKeywords += $" {entry.title} {entry.extraKeywords}";
                 continue;
             }
+            CampusPoiCategory inferredCat = InferCategoryFromKeywords(entry.title + " " + entry.extraKeywords);
             allCatalogEntries.Add(new RoomCatalogEntry
             {
                 code = entry.code,
                 displayLabel = entry.code,
                 searchKeywords = $"{entry.code} {entry.title} {entry.extraKeywords} M St. Miguel Hall",
                 building = CampusBuildingCode.M,
+                category = inferredCat,
+                isPwdAccessible = inferredCat != CampusPoiCategory.Stairs,
+                floorNumber = InferFloorFromCode(entry.code, 1),
                 targetIndex = targets.Count > 0 ? 0 : -1
             });
             addedCodes.Add(entry.code);
@@ -363,6 +414,9 @@ public class DestinationManager : MonoBehaviour
                 displayLabel = gc,
                 searchKeywords = $"{gc} GK Gokongwei Hall Room {gc.Substring(2)} Computer Lab",
                 building = CampusBuildingCode.GK,
+                category = CampusPoiCategory.Laboratory,
+                isPwdAccessible = true,
+                floorNumber = InferFloorFromCode(gc, 1),
                 targetIndex = -1
             });
             addedCodes.Add(gc);
@@ -379,10 +433,69 @@ public class DestinationManager : MonoBehaviour
                 displayLabel = sc,
                 searchKeywords = $"{sc} SJ St. Joseph Hall Room {sc.Substring(2)} Chem Lab",
                 building = CampusBuildingCode.SJ,
+                category = CampusPoiCategory.Laboratory,
+                isPwdAccessible = true,
+                floorNumber = InferFloorFromCode(sc, 1),
                 targetIndex = -1
             });
             addedCodes.Add(sc);
         }
+    }
+
+    public List<RecommendationCandidate> GetRecommendationCandidates()
+    {
+        var list = new List<RecommendationCandidate>(allCatalogEntries.Count);
+        for (int i = 0; i < allCatalogEntries.Count; i++)
+        {
+            RoomCatalogEntry e = allCatalogEntries[i];
+            if (e == null) continue;
+            bool hasWorldPos = e.targetTransform != null;
+            list.Add(new RecommendationCandidate
+            {
+                code = e.code,
+                displayName = e.displayLabel,
+                building = e.building,
+                category = e.category,
+                floorNumber = e.floorNumber,
+                isPwdAccessible = e.isPwdAccessible,
+                hasWorldPosition = hasWorldPos,
+                worldPosition = hasWorldPos ? e.targetTransform.position : Vector3.zero,
+                targetIndex = e.targetIndex
+            });
+        }
+        return list;
+    }
+
+    private static CampusPoiCategory InferCategoryFromKeywords(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return CampusPoiCategory.Classroom;
+        string u = text.ToUpperInvariant();
+        if (u.Contains("CR") || u.Contains("RESTROOM") || u.Contains("TOILET"))
+            return CampusPoiCategory.Restroom;
+        if (u.Contains("LAB") || u.Contains("STUDIO") || u.Contains("EDITING") || u.Contains("THESIS") || u.Contains("PHENOTYPING") || u.Contains("CESDR"))
+            return CampusPoiCategory.Laboratory;
+        if (u.Contains("OFFICE") || u.Contains("FACULTY") || u.Contains("CO-WORKING") || u.Contains("CENTER") || u.Contains("CONFERENCE") || u.Contains("STORAGE") || u.Contains("EQUIPMENT") || u.Contains("CONTROL") || u.Contains("CANTEEN"))
+            return CampusPoiCategory.Office;
+        if (u.Contains("STAIR"))
+            return CampusPoiCategory.Stairs;
+        if (u.Contains("ELEVATOR") || u.Contains("LIFT"))
+            return CampusPoiCategory.Elevator;
+        if (u.Contains("RAMP"))
+            return CampusPoiCategory.Ramp;
+        if (u.Contains("ENTRANCE") || u.Contains("GATE") || u.Contains("EXIT"))
+            return CampusPoiCategory.Entrance;
+        return CampusPoiCategory.Classroom;
+    }
+
+    private static int InferFloorFromCode(string code, int fallbackFloor)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return fallbackFloor;
+        for (int i = 0; i < code.Length; i++)
+        {
+            if (char.IsDigit(code[i]))
+                return Mathf.Clamp(code[i] - '0', 1, 9);
+        }
+        return fallbackFloor;
     }
 
     private void BuildFigmaBottomSheetDrawer()
@@ -590,6 +703,9 @@ public class DestinationManager : MonoBehaviour
         scroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Elastic;
         scroll.scrollSensitivity = 28f;
 
+        // Build "Recommended for You" section (Hybrid on-device + optional server recommendations)
+        BuildRecommendedSection(contentRect);
+
         // Build "Recently Searched" section
         recentSection = CreateDrawerSection(contentRect, "Recently Searched");
         RefreshRecentSectionButtons();
@@ -764,6 +880,178 @@ public class DestinationManager : MonoBehaviour
         }
     }
 
+    private void BuildRecommendedSection(RectTransform contentParent)
+    {
+        recommendedSection = CreateDrawerSection(contentParent, "Recommended for You");
+        Transform secTr = recommendedSection.sectionRoot.transform;
+
+        // Place a subtle source badge ("On-Device" / "Server Sync") on the right side of the header
+        Transform headerTr = secTr.Find("Header");
+        if (headerTr != null)
+        {
+            var badgeGo = new GameObject("SourceBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            badgeGo.transform.SetParent(headerTr, false);
+            var badgeRect = badgeGo.GetComponent<RectTransform>();
+            badgeRect.anchorMin = Vector2.zero;
+            badgeRect.anchorMax = Vector2.one;
+            badgeRect.offsetMin = Vector2.zero;
+            badgeRect.offsetMax = new Vector2(-4f, 0f);
+
+            recommendedSourceBadge = badgeGo.GetComponent<TextMeshProUGUI>();
+            recommendedSourceBadge.text = recommendationEngine != null ? recommendationEngine.LastSourceLabel : "On-Device";
+            recommendedSourceBadge.fontSize = 20f;
+            recommendedSourceBadge.alignment = TextAlignmentOptions.BottomRight;
+            recommendedSourceBadge.color = new Color(0.75f, 0.93f, 0.78f, 0.92f);
+            recommendedSourceBadge.raycastTarget = false;
+        }
+
+        // Compact horizontal row of Interest Chips above the recommended room grid
+        var chipsGo = new GameObject(
+            "InterestChipsRow",
+            typeof(RectTransform),
+            typeof(HorizontalLayoutGroup),
+            typeof(LayoutElement));
+        chipsGo.transform.SetParent(secTr, false);
+        chipsGo.transform.SetSiblingIndex(2); // Right below DividerLine, above ButtonGrid
+
+        var chipsLe = chipsGo.GetComponent<LayoutElement>();
+        chipsLe.preferredHeight = 52f;
+        chipsLe.minHeight = 48f;
+
+        var chipsLayout = chipsGo.GetComponent<HorizontalLayoutGroup>();
+        chipsLayout.spacing = 12f;
+        chipsLayout.padding = new RectOffset(0, 0, 4, 4);
+        chipsLayout.childControlWidth = true;
+        chipsLayout.childControlHeight = true;
+        chipsLayout.childForceExpandWidth = true;
+        chipsLayout.childForceExpandHeight = true;
+
+        interestChips.Clear();
+        RectTransform chipsRect = chipsGo.GetComponent<RectTransform>();
+        CreateInterestChip(chipsRect, null, "All");
+        CreateInterestChip(chipsRect, CampusPoiCategory.Classroom, "Classrooms");
+        CreateInterestChip(chipsRect, CampusPoiCategory.Laboratory, "Labs");
+        CreateInterestChip(chipsRect, CampusPoiCategory.Restroom, "Restrooms");
+        CreateInterestChip(chipsRect, CampusPoiCategory.Office, "Offices");
+
+        UpdateInterestChipVisuals();
+        RefreshRecommendedSectionButtons();
+    }
+
+    private void CreateInterestChip(RectTransform parent, CampusPoiCategory? category, string labelText)
+    {
+        var chipGo = new GameObject(
+            "Chip_" + labelText,
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(UnityEngine.UI.Image),
+            typeof(UnityEngine.UI.Button));
+        chipGo.transform.SetParent(parent, false);
+
+        var img = chipGo.GetComponent<UnityEngine.UI.Image>();
+        img.sprite = GetRoundedCardSprite();
+        img.type = UnityEngine.UI.Image.Type.Sliced;
+        img.color = new Color(0.26f, 0.28f, 0.27f, 0.92f);
+
+        var btn = chipGo.GetComponent<UnityEngine.UI.Button>();
+        btn.targetGraphic = img;
+        CampusPoiCategory? captured = category;
+        btn.onClick.AddListener(() =>
+        {
+            EnsureRecommendationEngine();
+            if (captured.HasValue)
+                recommendationEngine.ToggleInterest(captured.Value);
+            else
+                recommendationEngine.ClearInterests();
+            UpdateInterestChipVisuals();
+        });
+
+        var txtGo = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        txtGo.transform.SetParent(chipGo.transform, false);
+        var trt = txtGo.GetComponent<RectTransform>();
+        trt.anchorMin = Vector2.zero;
+        trt.anchorMax = Vector2.one;
+        trt.offsetMin = new Vector2(8f, 4f);
+        trt.offsetMax = new Vector2(-8f, -4f);
+
+        var tmp = txtGo.GetComponent<TextMeshProUGUI>();
+        tmp.text = labelText;
+        tmp.fontSize = 22f;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = Color.white;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 15f;
+        tmp.fontSizeMax = 22f;
+        tmp.raycastTarget = false;
+
+        interestChips.Add((category, btn, img, tmp));
+    }
+
+    private void UpdateInterestChipVisuals()
+    {
+        bool anySelected = false;
+        if (recommendationEngine != null)
+        {
+            for (int i = 0; i < interestChips.Count; i++)
+            {
+                if (interestChips[i].category.HasValue && recommendationEngine.IsInterestSelected(interestChips[i].category.Value))
+                {
+                    anySelected = true;
+                    break;
+                }
+            }
+        }
+
+        Color activeBg = new Color(0.22f, 0.66f, 0.34f, 0.98f);
+        Color inactiveBg = new Color(0.26f, 0.29f, 0.28f, 0.90f);
+
+        for (int i = 0; i < interestChips.Count; i++)
+        {
+            var chip = interestChips[i];
+            if (chip.image == null) continue;
+            bool selected = chip.category.HasValue
+                ? (recommendationEngine != null && recommendationEngine.IsInterestSelected(chip.category.Value))
+                : !anySelected;
+            chip.image.color = selected ? activeBg : inactiveBg;
+        }
+    }
+
+    private void RefreshRecommendedSectionButtons()
+    {
+        if (recommendedSection == null || recommendedSection.gridRoot == null) return;
+
+        for (int i = 0; i < recommendedSection.buttons.Count; i++)
+        {
+            if (recommendedSection.buttons[i].button != null)
+                Destroy(recommendedSection.buttons[i].button.gameObject);
+        }
+        recommendedSection.buttons.Clear();
+
+        if (recommendedSourceBadge != null && recommendationEngine != null)
+            recommendedSourceBadge.text = recommendationEngine.LastSourceLabel;
+
+        UpdateInterestChipVisuals();
+
+        if (recommendationEngine == null || recommendationEngine.CurrentRecommendations == null)
+            return;
+
+        IReadOnlyList<RecommendedPoi> recs = recommendationEngine.CurrentRecommendations;
+        int count = 0;
+        for (int i = 0; i < recs.Count; i++)
+        {
+            if (count >= 4) break;
+            RecommendedPoi rec = recs[i];
+            if (rec == null) continue;
+
+            RoomCatalogEntry entry = allCatalogEntries.Find(e => string.Equals(e.code, rec.code, StringComparison.OrdinalIgnoreCase));
+            if (entry == null) continue;
+
+            recommendedSection.buttons.Add(CreateFigmaRoomButton(recommendedSection.gridRoot, entry, rec.reason));
+            count++;
+        }
+    }
+
     private void RefreshRecentSectionButtons()
     {
         if (recentSection == null || recentSection.gridRoot == null) return;
@@ -786,7 +1074,7 @@ public class DestinationManager : MonoBehaviour
         }
     }
 
-    private RoomButtonBinding CreateFigmaRoomButton(RectTransform gridParent, RoomCatalogEntry entry)
+    private RoomButtonBinding CreateFigmaRoomButton(RectTransform gridParent, RoomCatalogEntry entry, string subLabel = null)
     {
         var btnGo = new GameObject(
             "RoomBtn_" + entry.code,
@@ -815,15 +1103,19 @@ public class DestinationManager : MonoBehaviour
         trt.offsetMax = new Vector2(-12f, -6f);
 
         var tmp = txtGo.GetComponent<TextMeshProUGUI>();
-        tmp.text = entry.displayLabel;
-        tmp.fontSize = 34f;
+        bool hasSub = !string.IsNullOrWhiteSpace(subLabel);
+        tmp.text = hasSub
+            ? $"{entry.displayLabel}\n<size=56%><color=#DCF5E0>{subLabel}</color></size>"
+            : entry.displayLabel;
+        tmp.richText = true;
+        tmp.fontSize = hasSub ? 30f : 34f;
         tmp.fontStyle = FontStyles.Normal;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = buttonTextColor;
-        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.textWrappingMode = hasSub ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
         tmp.enableAutoSizing = true;
-        tmp.fontSizeMin = 20f;
-        tmp.fontSizeMax = 36f;
+        tmp.fontSizeMin = hasSub ? 18f : 20f;
+        tmp.fontSizeMax = hasSub ? 32f : 36f;
         tmp.raycastTarget = false;
 
         return new RoomButtonBinding
@@ -838,6 +1130,26 @@ public class DestinationManager : MonoBehaviour
     {
         ActiveSearchQuery = query ?? "";
         string q = ActiveSearchQuery.Trim();
+
+        // Filter Recommended for You (hide while typing a specific search query)
+        if (recommendedSection != null && recommendedSection.sectionRoot != null)
+        {
+            bool showRecommended = string.IsNullOrEmpty(q);
+            if (showRecommended)
+            {
+                int visibleRec = 0;
+                for (int i = 0; i < recommendedSection.buttons.Count; i++)
+                {
+                    RoomButtonBinding b = recommendedSection.buttons[i];
+                    if (b.button == null) continue;
+                    bool matchesBldg = ActiveBuildingFilter == CampusBuildingCode.All || b.entry.building == ActiveBuildingFilter;
+                    b.button.gameObject.SetActive(matchesBldg);
+                    if (matchesBldg) visibleRec++;
+                }
+                showRecommended = visibleRec > 0;
+            }
+            recommendedSection.sectionRoot.SetActive(showRecommended);
+        }
 
         // Filter Recently Searched (hide Recently Searched while typing a specific search query)
         if (recentSection != null && recentSection.sectionRoot != null)
@@ -905,6 +1217,7 @@ public class DestinationManager : MonoBehaviour
 
     private void UpdateAllButtonHighlights()
     {
+        UpdateSectionHighlights(recommendedSection);
         UpdateSectionHighlights(recentSection);
         foreach (var kv in buildingSections)
             UpdateSectionHighlights(kv.Value);
