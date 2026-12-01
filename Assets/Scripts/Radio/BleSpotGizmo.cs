@@ -68,10 +68,18 @@ public class BleSpotGizmo : MonoBehaviour
 
         var style = new GUIStyle(EditorStyles.boldLabel);
         style.normal.textColor = Color.white;
+        string goName = gameObject.name.Trim();
+        string displayLabel = (spotLabel ?? "").Trim();
+        if (string.IsNullOrEmpty(displayLabel) ||
+            (displayLabel.StartsWith("BLE_Spot_", System.StringComparison.OrdinalIgnoreCase) &&
+             !string.Equals(displayLabel, goName, System.StringComparison.OrdinalIgnoreCase)))
+        {
+            displayLabel = goName;
+        }
         string hwTag = !string.IsNullOrWhiteSpace(assignedBeaconName) ? $" [{assignedBeaconName.Trim()}]" : "";
         string labelText = string.IsNullOrWhiteSpace(roleNote)
-            ? $"{spotLabel}{hwTag}\n{floorLabel} ({mountHeightMeters:0.0}m)"
-            : $"{spotLabel}{hwTag}\n{floorLabel} ({mountHeightMeters:0.0}m) · {roleNote}";
+            ? $"{displayLabel}{hwTag}\n{floorLabel} ({mountHeightMeters:0.0}m)"
+            : $"{displayLabel}{hwTag}\n{floorLabel} ({mountHeightMeters:0.0}m) · {roleNote}";
         Handles.Label(
             mountPos + Vector3.up * 0.28f,
             labelText,

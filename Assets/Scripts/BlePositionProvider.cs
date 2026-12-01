@@ -299,28 +299,53 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
                     nameToIndex[n] = i;
                     if (scanner != null)
                         scanner.RegisterAllowedBleName(n);
-                    if (n.StartsWith("BEACON_0", StringComparison.OrdinalIgnoreCase) && n.Length == 9 && char.IsDigit(n[8]))
-                    {
-                        char d = n[8];
-                        TryAddNameAlias("BEACON_" + d, i);
-                        TryAddNameAlias("ESP32_0" + d, i);
-                        TryAddNameAlias("ESP32_" + d, i);
-                    }
-                    if (!n.StartsWith("BLE_Spot_", StringComparison.OrdinalIgnoreCase))
-                        TryAddNameAlias("BLE_Spot_" + n, i);
-                }
-                if (beacons[i].anchor != null)
-                {
-                    string anchorName = beacons[i].anchor.name.Trim();
-                    if (anchorName.StartsWith("BLE_Spot_", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string spotShortName = anchorName.Substring("BLE_Spot_".Length);
-                        if (spotShortName.Length > 0)
-                            TryAddNameAlias(spotShortName, i);
-                        TryAddNameAlias(anchorName, i);
-                    }
                 }
                 if (m.Length > 0) addrToIndex[m] = i;
+            }
+        }
+
+        // Pass 2: register fallback aliases after all primary names so aliases never shadow a primary advertisedName.
+        for (int i = 0; i < beacons.Count; i++)
+        {
+            if (beacons[i].isWifiAp)
+                continue;
+
+            string n = (beacons[i].advertisedName ?? "").Trim();
+            if (n.Length > 0)
+            {
+                if (n.StartsWith("BEACON_0", StringComparison.OrdinalIgnoreCase) && n.Length == 9 && char.IsDigit(n[8]))
+                {
+                    char d = n[8];
+                    TryAddNameAlias("BEACON_" + d, i);
+                    TryAddNameAlias("ESP32_0" + d, i);
+                    TryAddNameAlias("ESP32_" + d, i);
+                }
+                if (!n.StartsWith("BLE_Spot_", StringComparison.OrdinalIgnoreCase))
+                    TryAddNameAlias("BLE_Spot_" + n, i);
+            }
+
+            if (beacons[i].anchor != null)
+            {
+                string anchorName = beacons[i].anchor.name.Trim();
+                if (anchorName.StartsWith("BLE_Spot_", StringComparison.OrdinalIgnoreCase))
+                {
+                    string spotShortName = anchorName.Substring("BLE_Spot_".Length);
+                    if (spotShortName.Length > 0)
+                    {
+                        TryAddNameAlias(spotShortName, i);
+                        if (spotShortName.StartsWith("M1F_0", StringComparison.OrdinalIgnoreCase) &&
+                            spotShortName.Length == 6 &&
+                            char.IsDigit(spotShortName[5]))
+                        {
+                            char d = spotShortName[5];
+                            TryAddNameAlias("BEACON_0" + d, i);
+                            TryAddNameAlias("BEACON_" + d, i);
+                            TryAddNameAlias("ESP32_0" + d, i);
+                            TryAddNameAlias("ESP32_" + d, i);
+                        }
+                    }
+                    TryAddNameAlias(anchorName, i);
+                }
             }
         }
         candidate = -1;
