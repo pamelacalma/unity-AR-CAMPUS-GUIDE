@@ -40,6 +40,8 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
     [SerializeField] private RadioScanner scanner;
     [Tooltip("Main Camera (XR Origin > Camera Offset > Main Camera). Used for the walking-lag correction. Leave empty to turn that correction off.")]
     [SerializeField] private Transform userTransform;
+    [Tooltip("Automatically register all BleSpotGizmo anchors (e.g. BLE_Spot_M1F_04 -> M1F_04) at runtime if not already listed in Beacons.")]
+    [SerializeField] private bool autoRegisterBleSpotAnchors = true;
     [SerializeField] private List<BeaconEntry> beacons = new List<BeaconEntry>();
 
     [Header("Snap rules (tune from the range test)")]
@@ -272,6 +274,9 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
 
     private void Rebuild()
     {
+        if (autoRegisterBleSpotAnchors)
+            RegisterBleSpotAnchors();
+
         states = new BeaconState[beacons.Count];
         nameToIndex.Clear();
         addrToIndex.Clear();
@@ -301,6 +306,19 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
                         TryAddNameAlias("ESP32_0" + d, i);
                         TryAddNameAlias("ESP32_" + d, i);
                     }
+                    if (!n.StartsWith("BLE_Spot_", StringComparison.OrdinalIgnoreCase))
+                        TryAddNameAlias("BLE_Spot_" + n, i);
+                }
+                if (beacons[i].anchor != null)
+                {
+                    string anchorName = beacons[i].anchor.name.Trim();
+                    if (anchorName.StartsWith("BLE_Spot_", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string spotShortName = anchorName.Substring("BLE_Spot_".Length);
+                        if (spotShortName.Length > 0)
+                            TryAddNameAlias(spotShortName, i);
+                        TryAddNameAlias(anchorName, i);
+                    }
                 }
                 if (m.Length > 0) addrToIndex[m] = i;
             }
@@ -312,6 +330,65 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
     {
         if (!nameToIndex.ContainsKey(alias))
             nameToIndex[alias] = index;
+    }
+
+    private void RegisterBleSpotAnchors()
+    {
+        int managedCount = autoBindMiguel1FSpots ? Mathf.Min(5, miguel1FSpots.Count) : 0;
+        BleSpotGizmo[] spots = FindObjectsByType<BleSpotGizmo>(FindObjectsInactive.Include);
+        for (int s = 0; s < spots.Length; s++)
+        {
+            BleSpotGizmo spot = spots[s];
+            if (spot == null || string.IsNullOrEmpty(spot.gameObject.scene.name))
+                continue;
+
+            bool isManagedMiguelSlot = false;
+            for (int k = 0; k < managedCount; k++)
+            {
+                if (miguel1FSpots[k] == spot.transform)
+                {
+                    isManagedMiguelSlot = true;
+                    break;
+                }
+            }
+            if (isManagedMiguelSlot)
+                continue;
+
+            string rawName = spot.gameObject.name.Trim();
+            string shortName = rawName.StartsWith("BLE_Spot_", StringComparison.OrdinalIgnoreCase)
+                ? rawName.Substring("BLE_Spot_".Length)
+                : rawName;
+            if (string.IsNullOrEmpty(shortName))
+                continue;
+
+            string effectiveName = (spot.assignedBeaconName ?? "").Trim();
+            if (string.IsNullOrEmpty(effectiveName))
+                effectiveName = shortName;
+            string mac = (spot.assignedMacAddress ?? "").Trim();
+
+            bool alreadyListed = false;
+            for (int i = 0; i < beacons.Count; i++)
+            {
+                if (beacons[i].anchor == spot.transform ||
+                    string.Equals(beacons[i].advertisedName, effectiveName, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(beacons[i].advertisedName, shortName, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(beacons[i].advertisedName, rawName, StringComparison.OrdinalIgnoreCase))
+                {
+                    alreadyListed = true;
+                    break;
+                }
+            }
+            if (alreadyListed)
+                continue;
+
+            beacons.Add(new BeaconEntry
+            {
+                advertisedName = effectiveName,
+                isWifiAp = false,
+                anchor = spot.transform,
+                macAddress = mac
+            });
+        }
     }
 
     private void OnEnable()
