@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-public enum NavState { NoDestination, OffMesh, NoPath, Navigating, Arrived }
+public enum NavState { NoDestination, OffMesh, NoPath, Navigating, Arrived, OutOfBuilding }
 
 /// <summary>
 /// Computes a NavMesh route from the user to the active destination and draws it
@@ -81,11 +81,19 @@ public class PathVisualizer : MonoBehaviour
     [SerializeField] private Color pwdArrowColor = new Color(0.22f, 0.96f, 0.52f, 0.95f);
     [SerializeField] private Color pwdLineColor = new Color(0.22f, 0.96f, 0.52f, 0.95f);
 
+    [Header("Building Beacon Gate")]
+    [Tooltip("When enabled, navigation stays locked until the phone is near a registered campus BLE/Wi-Fi beacon.")]
+    [SerializeField] private bool requireBeaconProximity = true;
+    [Tooltip("Keep ON so Unity Editor Play Mode testing works without Android BLE hardware.")]
+    [SerializeField] private bool bypassBeaconGateInEditor = true;
+    [SerializeField] private BlePositionProvider blePositionProvider;
+
     public NavState State { get; private set; } = NavState.NoDestination;
     public float DistanceRemaining { get; private set; }
     public Transform CurrentDestination => destinationTarget != null ? destinationTarget : fallbackEntrance;
     public IReadOnlyList<Vector3> CurrentPathCorners => activePolyline.Corners;
     public bool PwdAccessibleMode => pwdAccessibleMode;
+    public bool IsInBuildingRange { get; private set; } = true;
 
     public event Action<NavState> StateChanged;
     public event Action Deviated;
@@ -143,11 +151,15 @@ public class PathVisualizer : MonoBehaviour
             Shader fallbackShader = lineRenderer.sharedMaterial != null ? lineRenderer.sharedMaterial.shader : null;
             arrowPool.Configure(gameObject.scene, arrowPrefab, arrowMaterialOverride, pwdAccessibleMode ? pwdArrowColor : arrowColor, fallbackShader);
         }
+        if (blePositionProvider == null)
+            blePositionProvider = FindAnyObjectByType<BlePositionProvider>();
     }
 
     private void OnEnable()
     {
         if (aligner != null) aligner.Aligned += OnAligned;
+        if (blePositionProvider == null)
+            blePositionProvider = FindAnyObjectByType<BlePositionProvider>();
     }
 
     private void OnDisable()
@@ -295,6 +307,17 @@ public class PathVisualizer : MonoBehaviour
             lineRenderer.enabled = false;
         }
 
+        IsInBuildingRange = EvaluateBuildingBeaconGate();
+        if (!IsInBuildingRange)
+        {
+            SetState(NavState.OutOfBuilding);
+            ClearLine();
+            destinationMarker.Hide();
+            committedRoute = null;
+            forceRecalc = true;
+            return;
+        }
+
         Transform target = CurrentDestination;
         if (userTransform == null || target == null)
         {
@@ -322,9 +345,20 @@ public class PathVisualizer : MonoBehaviour
         UpdateDestinationMarker();
     }
 
+    private bool EvaluateBuildingBeaconGate()
+    {
+        if (!requireBeaconProximity)
+            return true;
+        if (Application.isEditor && bypassBeaconGateInEditor)
+            return true;
+        if (blePositionProvider == null)
+            blePositionProvider = FindAnyObjectByType<BlePositionProvider>();
+        return blePositionProvider != null && blePositionProvider.IsNearBeacon;
+    }
+
     private void UpdateDestinationMarker()
     {
-        if (!showDestinationMarker || destinationTarget == null)
+        if (!showDestinationMarker || destinationTarget == null || State == NavState.OutOfBuilding)
         {
             destinationMarker.Hide();
             lastMarkerTarget = null;

@@ -72,6 +72,12 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
     [Tooltip("BLE has no direction. Leave OFF for real use (calibrate heading with the mock button). ON = for the FIRST fix only, assume the user faces the anchor's blue arrow.")]
     [SerializeField] private bool firstFixUsesAnchorHeading = false;
 
+    [Header("Building Proximity Gate")]
+    [Tooltip("Minimum smoothed RSSI (dBm) from any registered building beacon to treat the user as inside a campus building.")]
+    [SerializeField] private float inBuildingRssiThreshold = -82f;
+    [Tooltip("Seconds to stay unlocked after the last in-range beacon signal so brief BLE scan gaps do not flicker navigation off.")]
+    [SerializeField] private float beaconLostGraceSeconds = 12f;
+
     [Header("Debug")]
     [SerializeField] private bool showDebugLabel = true;
 
@@ -102,6 +108,14 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
     private string strongestWifiBssid = "";
     private int strongestWifiRssi = -999;
     private float strongestWifiTime = -999f;
+    private float lastInRangeTime = -999f;
+    private float lastBestRssi = float.NegativeInfinity;
+    private string lastInRangeBeaconName = "";
+
+    public bool IsNearBeacon => lastInRangeTime >= 0f && (Time.time - lastInRangeTime) <= beaconLostGraceSeconds;
+    public float StrongestBeaconRssi => lastBestRssi;
+    public string NearestBeaconName => lastInRangeBeaconName;
+    public bool HasConfiguredBeacons => beacons != null && beacons.Count > 0;
 
     private void Awake() { Rebuild(); }
 
@@ -232,6 +246,16 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
                 s.armed = true;
         }
 
+        lastBestRssi = bestVal;
+        if (best >= 0 && bestVal >= inBuildingRssiThreshold)
+        {
+            lastInRangeTime = now;
+            BeaconEntry bestEntry = beacons[best];
+            lastInRangeBeaconName = !string.IsNullOrEmpty(bestEntry.advertisedName)
+                ? bestEntry.advertisedName
+                : bestEntry.macAddress;
+        }
+
         // Candidate selection with hysteresis: keep the current beacon unless another is clearly stronger.
         if (candidate >= states.Length) candidate = -1;
         if (candidate >= 0 && float.IsNaN(states[candidate].smoothed)) { states[candidate].tracking = false; candidate = -1; }
@@ -287,6 +311,7 @@ public class BlePositionProvider : MonoBehaviour, IPositionProvider
 
         bool first = !hasSnapped;
         hasSnapped = true;
+        lastInRangeTime = now;
 
         Vector3 f = e.anchor.forward; f.y = 0f;
         float yaw = f.sqrMagnitude > 1e-4f ? Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg : e.anchor.eulerAngles.y;
