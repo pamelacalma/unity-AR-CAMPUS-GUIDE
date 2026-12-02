@@ -163,6 +163,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -216,6 +218,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -555,6 +559,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_04
   floorLabel: M 1F
   roleNote: 
@@ -782,7 +788,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &96176481
 Transform:
   m_ObjectHideFlags: 0
@@ -810,6 +816,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M3F_05
   floorLabel: M 3F
   roleNote: 
@@ -835,7 +843,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &105573173
 Transform:
   m_ObjectHideFlags: 0
@@ -863,6 +871,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M3F_04
   floorLabel: M 3F
   roleNote: 
@@ -1242,7 +1252,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &203354314
 Transform:
   m_ObjectHideFlags: 0
@@ -1270,6 +1280,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M2F_03
   floorLabel: M 2F
   roleNote: 
@@ -1355,7 +1367,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &241768612
 Transform:
   m_ObjectHideFlags: 0
@@ -1383,6 +1395,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M2F_05
   floorLabel: M 2F
   roleNote: 
@@ -1436,6 +1450,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -1461,7 +1477,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &254908516
 Transform:
   m_ObjectHideFlags: 0
@@ -1489,6 +1505,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M4F_02
   floorLabel: M 4F
   roleNote: 
@@ -1698,6 +1716,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -1751,6 +1771,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -2322,6 +2344,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -2484,6 +2508,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G2F_02
   floorLabel: G 2F
   roleNote: 
@@ -2537,6 +2563,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G4F_04
   floorLabel: G 4F
   roleNote: 
@@ -2590,6 +2618,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -2824,6 +2854,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -2903,7 +2935,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: db75f2dcc9716844285699b2d6f85023, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3888788279188350178, guid: db75f2dcc9716844285699b2d6f85023, type: 3}
       propertyPath: m_Enabled
@@ -2978,7 +3010,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &382917385
 Transform:
   m_ObjectHideFlags: 0
@@ -3052,6 +3084,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -3368,7 +3402,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &410399290
 Transform:
   m_ObjectHideFlags: 0
@@ -3396,6 +3430,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M4F_05
   floorLabel: M 4F
   roleNote: 
@@ -3449,6 +3485,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G3F_03
   floorLabel: G 3F
   roleNote: 
@@ -3502,6 +3540,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G2F_04
   floorLabel: G 2F
   roleNote: 
@@ -3769,6 +3809,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -3822,6 +3864,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -3984,7 +4028,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &494366063
 Transform:
   m_ObjectHideFlags: 0
@@ -4012,6 +4056,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M2F_04
   floorLabel: M 2F
   roleNote: 
@@ -4037,7 +4083,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &535870067
 Transform:
   m_ObjectHideFlags: 0
@@ -4065,6 +4111,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M3F_02
   floorLabel: M 3F
   roleNote: 
@@ -4132,7 +4180,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 864ab6bbd9354504cb88a0b1d4c1e7aa, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3035352224385839183, guid: 864ab6bbd9354504cb88a0b1d4c1e7aa, type: 3}
       propertyPath: m_CastShadows
@@ -4630,7 +4678,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &593607821
 Transform:
   m_ObjectHideFlags: 0
@@ -4831,6 +4879,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -4856,7 +4906,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &645895239
 Transform:
   m_ObjectHideFlags: 0
@@ -4884,6 +4934,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M4F_01
   floorLabel: M 4F
   roleNote: 
@@ -4937,6 +4989,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -5111,7 +5165,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &666613175
 Transform:
   m_ObjectHideFlags: 0
@@ -5139,6 +5193,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M4F_03
   floorLabel: M 4F
   roleNote: 
@@ -5192,6 +5248,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -5245,6 +5303,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G4F_01
   floorLabel: G 4F
   roleNote: 
@@ -5298,6 +5358,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: G 1F
   roleNote: 
@@ -5583,6 +5645,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -5688,6 +5752,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -5741,6 +5807,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -5824,7 +5892,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 88f8234cb3b019f4ca45da2f933d8c88, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9204500194570145415, guid: 88f8234cb3b019f4ca45da2f933d8c88, type: 3}
       propertyPath: m_Enabled
@@ -5924,6 +5992,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -6026,6 +6096,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -6079,6 +6151,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -6132,6 +6206,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -6185,6 +6261,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -6401,6 +6479,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G4F_03
   floorLabel: G 4F
   roleNote: 
@@ -6712,6 +6792,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -6765,6 +6847,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -7077,6 +7161,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -7130,6 +7216,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_03
   floorLabel: M 1F
   roleNote: 
@@ -7320,6 +7408,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -7373,6 +7463,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -7563,6 +7655,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_03
   floorLabel: G 1F
   roleNote: 
@@ -7936,6 +8030,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -7989,6 +8085,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -8269,6 +8367,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -8322,6 +8422,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -8375,6 +8477,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_04
   floorLabel: M 1F
   roleNote: 
@@ -8400,7 +8504,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1180287078
 Transform:
   m_ObjectHideFlags: 0
@@ -8428,6 +8532,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M3F_01
   floorLabel: M 3F
   roleNote: 
@@ -8453,7 +8559,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1191459046
 Transform:
   m_ObjectHideFlags: 0
@@ -8481,6 +8587,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M2F_02
   floorLabel: M 2F
   roleNote: 
@@ -8534,6 +8642,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -8587,6 +8697,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -8611,7 +8723,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1210754982
 Transform:
   m_ObjectHideFlags: 0
@@ -8686,7 +8798,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1272053562
 Transform:
   m_ObjectHideFlags: 0
@@ -8752,6 +8864,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -8942,6 +9056,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -8995,6 +9111,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G4F_02
   floorLabel: G 4F
   roleNote: 
@@ -9020,7 +9138,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1379881914
 Transform:
   m_ObjectHideFlags: 0
@@ -9048,6 +9166,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M4F_06
   floorLabel: M 4F
   roleNote: 
@@ -9101,6 +9221,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G3F_01
   floorLabel: G 3F
   roleNote: 
@@ -9310,6 +9432,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -9500,6 +9624,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -9757,6 +9883,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_02
   floorLabel: M 1F
   roleNote: 
@@ -10080,6 +10208,13 @@ MonoBehaviour:
   requireBeaconProximity: 1
   bypassBeaconGateInEditor: 1
   blePositionProvider: {fileID: 0}
+  showTurnSignposts: 1
+  maxTurnSignposts: 3
+  signpostHeight: 1.55
+  signpostMinTurnDeg: 28
+  signpostMaxDistance: 24
+  signpostMinDistance: 1.2
+  signpostFloorColor: {r: 0.98, g: 0.68, b: 0.16, a: 0.96}
 --- !u!114 &1548056295
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10120,6 +10255,10 @@ MonoBehaviour:
   switchMarginDb: 6
   rearmDropDb: 8
   resnapCooldownSeconds: 30
+  autoBindMiguel1FSpots: 1
+  initialLockRssiThreshold: -78
+  initialLockSeconds: 1.2
+  useCompassOnFirstBleFix: 1
   windowSeconds: 1.2
   minSamples: 3
   wifiWindowSeconds: 8
@@ -10200,6 +10339,8 @@ MonoBehaviour:
   normalSignColor: {r: 0.11, g: 0.34, b: 0.16, a: 0.92}
   activeSignColor: {r: 0.04, g: 0.62, b: 0.76, a: 0.96}
   pwdActiveSignColor: {r: 0.12, g: 0.72, b: 0.38, a: 0.96}
+  hideBuildingMeshesOnDevice: 1
+  keepWallDepthOcclusionOnDevice: 1
 --- !u!1 &1548583455
 GameObject:
   m_ObjectHideFlags: 0
@@ -10216,7 +10357,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1548583456
 Transform:
   m_ObjectHideFlags: 0
@@ -10244,6 +10385,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M3F_03
   floorLabel: M 3F
   roleNote: 
@@ -10603,6 +10746,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -10733,6 +10878,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G2F_03
   floorLabel: G 2F
   roleNote: 
@@ -10758,7 +10905,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1626394859
 Transform:
   m_ObjectHideFlags: 0
@@ -10786,6 +10933,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M2F_01
   floorLabel: M 2F
   roleNote: 
@@ -10839,6 +10988,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_G3F_04
   floorLabel: G 3F
   roleNote: 
@@ -10864,7 +11015,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1666663621
 Transform:
   m_ObjectHideFlags: 0
@@ -10892,6 +11043,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M4F_04
   floorLabel: M 4F
   roleNote: 
@@ -10930,6 +11083,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -11392,6 +11547,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -11578,6 +11735,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -11815,6 +11974,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -11840,7 +12001,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1841910621
 Transform:
   m_ObjectHideFlags: 0
@@ -11868,6 +12029,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M2F_06
   floorLabel: M 2F
   roleNote: 
@@ -12072,6 +12235,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -12502,6 +12667,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -13111,6 +13278,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -13164,6 +13333,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_04
   floorLabel: G 1F
   roleNote: 
@@ -13352,6 +13523,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M1F_01
   floorLabel: M 1F
   roleNote: 
@@ -14123,7 +14296,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2144830762
 Transform:
   m_ObjectHideFlags: 0
@@ -14151,6 +14324,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c9240e2465d0664dbdb316d9d606c57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BleSpotGizmo
+  assignedBeaconName: 
+  assignedMacAddress: 
   spotLabel: BLE_Spot_M3F_06
   floorLabel: M 3F
   roleNote: 
